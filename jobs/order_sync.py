@@ -102,6 +102,8 @@ def build_order(item, variant):
     }
     if buyer.get("Email"):
         order["email"] = buyer["Email"]
+    if addr.get("PhoneNumber"):
+        order["phone"] = addr["PhoneNumber"]
     if addr.get("Address1"):
         order["shippingAddress"] = address
         order["billingAddress"] = address
@@ -131,6 +133,18 @@ def run(log):
         base = dict(purchase_id=pid, listing_id=item.get("ListingId"), title=item.get("Title"),
                     qty=item.get("QuantitySold"), payment=pay,
                     buyer=(item.get("Buyer") or {}).get("Nickname"), sold_date=item.get("SoldDate"))
+
+        addr = item.get("DeliveryAddress") or {}
+        log.info(f"{label}: paid by {pay}, qty {item.get('QuantitySold')}, "
+                 f"price {item.get('Price')}, shipping {item.get('TotalShippingPrice')} "
+                 f"({item.get('SelectedShipping')}), total {item.get('TotalSalePrice')}\n"
+                 f"    buyer {(item.get('Buyer') or {}).get('Nickname')}, "
+                 f"email {(item.get('Buyer') or {}).get('Email') or '(none)'}, "
+                 f"phone {addr.get('PhoneNumber') or '(none)'}\n"
+                 f"    address {', '.join(v for v in (addr.get('Name'), addr.get('Address1'), addr.get('Address2'), addr.get('Suburb'), addr.get('City'), addr.get('Postcode')) if v) or '(none)'}\n"
+                 f"    message from buyer: {item.get('MessageFromBuyer') or '(none)'}")
+        if mode != "live":
+            log.info("RAW Trade Me sold item:\n" + db.dumps(item))
 
         if pay not in config.ORDER_PAYMENT_METHODS:
             # Not paid yet (or paid another way) - leave it, re-check next run.
