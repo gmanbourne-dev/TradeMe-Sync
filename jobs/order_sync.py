@@ -79,7 +79,7 @@ def build_order(item, variant):
         "sourceName": "trademe",
         "sourceIdentifier": str(pid),
         "tags": [config.ORDER_TAG, shop.purchase_tag(pid)],
-        "note": (f"Trade Me listing #{item.get('ListingId')}, purchase {pid}, "
+        "note": (f"{config.ORDER_NOTE_PREFIX}\n" if config.ORDER_NOTE_PREFIX else "") + (f"Trade Me listing #{item.get('ListingId')}, purchase {pid}, "
                  f"buyer {buyer.get('Nickname') or '?'}, paid by {pay}"
                  + (f"\nMessage from buyer: {item['MessageFromBuyer']}" if item.get("MessageFromBuyer") else "")),
         "customAttributes": [

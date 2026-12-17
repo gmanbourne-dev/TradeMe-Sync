@@ -45,6 +45,11 @@ ORDER_PAYMENT_METHODS = _list("ORDER_PAYMENT_METHODS", "Ping" if TM_ENV == "live
 ORDER_PAYMENT_GATEWAY = os.environ.get("ORDER_PAYMENT_GATEWAY", "Ping")
 ORDER_TAG = os.environ.get("ORDER_TAG", "TradeMe")
 GST_RATE = 0.15
+# Text put at the top of every order note. Defaults to a warning in sandbox.
+# Set ORDER_NOTE_PREFIX= (empty) to turn it off, or set it while testing live.
+ORDER_NOTE_PREFIX = os.environ.get(
+    "ORDER_NOTE_PREFIX",
+    "TRADEME SYNC TEST ORDER ONLY - DO NOT SEND" if TM_ENV == "sandbox" else "").strip()
 # Sandbox orders are flagged as Shopify test orders (easy to spot and delete).
 ORDER_TEST_FLAG = _bool("ORDER_TEST_FLAG", "true" if TM_ENV == "sandbox" else "false")
 
