@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block body %}
+<meta http-equiv="refresh" content="60">
+
+<section class="cards">
+{% for c in cards %}
+  <div class="card">
+    <div class="card-head">
+      <h2>{{ c.title }}</h2>
+      <span class="mode mode-{{ c.mode }}">{{ c.mode|upper }}</span>
+    </div>
+    {% if c.last %}
+      <p class="status s-{{ c.last.status }}">● {{ c.last.status }}
+        <span class="muted">— {{ c.last.started|local }}</span></p>
+      <p>{{ c.last.summary }}</p>
+      <p><a href="{{ url_for('run_detail', run_id=c.last.id) }}">View log</a></p>
+    {% else %}
+      <p class="muted">Not run yet</p>
+    {% endif %}
+    <p class="muted">Every {{ c.every }} min{% if c.next %} · next {{ c.next|local }}{% endif %}</p>
+    <form method="post" action="{{ url_for('run_now', name=c.name) }}">
+      <button {% if c.running %}disabled{% endif %}>{{ 'Running…' if c.running else 'Run now' }}</button>
+    </form>
+  </div>
+{% endfor %}
+</section>
+
+<section>
+  <h2>Recent runs</h2>
+  <table>
+    <tr><th>Time</th><th>Job</th><th>Mode</th><th>Status</th><th>Summary</th><th></th></tr>
+    {% for r in runs %}
+    <tr>
+      <td>{{ r.started|local }}</td><td>{{ r.job }}</td><td>{{ r.mode }}</td>
+      <td class="s-{{ r.status }}">{{ r.status }}</td><td>{{ r.summary }}</td>
+      <td><a href="{{ url_for('run_detail', run_id=r.id) }}">log</a></td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="muted">No runs yet</td></tr>{% endfor %}
+  </table>
+</section>
+
+<section id="orders">
+  <h2>Trade Me sales</h2>
+  <p class="muted">Recorded in LIVE mode only. Errors can be retried after fixing the cause (e.g. adding the SKU in Shopify).</p>
+  <table>
+    <tr><th>Updated</th><th>Purchase</th><th>Listing</th><th>SKU</th><th>Qty</th><th>Total</th><th>Paid by</th><th>Buyer</th><th>Status</th><th>Shopify</th><th>Note</th><th></th></tr>
+    {% for o in orders %}
+    <tr>
+      <td>{{ o.updated|local }}</td><td>{{ o.purchase_id }}</td>
+      <td><a href="{{ cfg.TM_SITE }}/listing/{{ o.listing_id }}" target="_blank">{{ o.listing_id }}</a></td>
+      <td>{{ o.sku or '' }}</td><td>{{ o.qty or '' }}</td><td>{{ o.total or '' }}</td><td>{{ o.payment or '' }}</td>
+      <td>{{ o.buyer or '' }}</td><td class="s-{{ 'ok' if o.status == 'created' else o.status }}">{{ o.status }}</td>
+      <td>{% if o.shopify_id %}<a href="https://admin.shopify.com/store/{{ cfg.SHOPIFY_STORE.split('.')[0] }}/orders/{{ o.shopify_id.split('/')[-1] }}" target="_blank">{{ o.shopify_order }}</a>{% endif %}</td>
+      <td class="small">{{ o.message or '' }}</td>
+      <td>{% if o.status == 'error' %}<form method="post" action="{{ url_for('order_retry', purchase_id=o.purchase_id) }}"><button class="small">Retry</button></form>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="12" class="muted">None yet</td></tr>{% endfor %}
+  </table>
+</section>
+
+<section id="feedback">
+  <h2>Buyer feedback</h2>
+  <p class="muted">Answering positive feedback received after {{ feedback_start|local if feedback_start else '(first run)' }}.</p>
+  <table>
+    <tr><th>Updated</th><th>Buyer</th><th>Listing</th><th>Their feedback</th><th>Status</th><th>Note</th><th></th></tr>
+    {% for f in feedback %}
+    <tr>
+      <td>{{ f.updated|local }}</td><td>{{ f.buyer }}</td>
+      <td><a href="{{ cfg.TM_SITE }}/listing/{{ f.listing_id }}" target="_blank">{{ f.listing_id }}</a></td>
+      <td class="small">{{ f.their_text }}</td>
+      <td class="s-{{ 'ok' if f.status in ('replied','already') else f.status }}">{{ f.status }}</td>
+      <td class="small">{{ f.message or '' }}</td>
+      <td>{% if f.status == 'error' %}<form method="post" action="{{ url_for('feedback_retry', feedback_id=f.feedback_id) }}"><button class="small">Retry</button></form>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="muted">None yet</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}

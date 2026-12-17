@@ -1,0 +1,139 @@
+"""
+TradeMe Sync - dashboard + scheduler.
+
+Runs as ONE gunicorn worker (the scheduler must exist only once).
+Dashboard on port 8300: job status, run now, run logs, imported orders,
+feedback replies, and a connection check.
+"""
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+from apscheduler.schedulers.background import BackgroundScheduler
+from flask import Flask, abort, jsonify, redirect, render_template, request, url_for
+
+import config
+import db
+import jobs
+import shopify_client as shop
+import trademe as tm
+from jobs import feedback, order_sync
+
+app = Flask(__name__)
+db.init()
+
+JOBS = {
+    order_sync.NAME: {"title": "Trade Me sales → Shopify orders", "func": order_sync.run,
+                      "mode": lambda: config.ORDER_SYNC_MODE, "every": config.ORDER_SYNC_MINUTES},
+    feedback.NAME: {"title": "Reply to positive buyer feedback", "func": feedback.run,
+                    "mode": lambda: config.FEEDBACK_MODE, "every": config.FEEDBACK_MINUTES},
+}
+TZ = ZoneInfo(config.TIMEZONE)
+
+
+def run_job(name):
+    j = JOBS[name]
+    return jobs.run(name, j["func"], j["mode"]())
+
+
+scheduler = BackgroundScheduler(timezone=config.TIMEZONE)
+if config.SCHEDULER_ENABLED:
+    for name, j in JOBS.items():
+        if j["every"] > 0:
+            scheduler.add_job(run_job, "interval", args=[name], minutes=j["every"], id=name,
+                              max_instances=1, coalesce=True,
+                              next_run_time=datetime.now(timezone.utc))
+    scheduler.add_job(db.prune_runs, "cron", hour=3, id="prune")
+    scheduler.start()
+
+
+@app.context_processor
+def inject_config():
+    return {"cfg": config}
+
+
+@app.template_filter("local")
+def local_time(iso):
+    if not iso:
+        return ""
+    try:
+        return datetime.fromisoformat(str(iso).replace("Z", "+00:00")).astimezone(TZ).strftime("%d %b %H:%M:%S")
+    except ValueError:
+        return iso
+
+
+@app.route("/")
+def index():
+    cards = []
+    for name, j in JOBS.items():
+        sj = scheduler.get_job(name) if config.SCHEDULER_ENABLED else None
+        cards.append({
+            "name": name, "title": j["title"], "mode": j["mode"](), "every": j["every"],
+            "last": db.last_run(name), "running": jobs.is_running(name),
+            "next": sj.next_run_time.isoformat() if sj and sj.next_run_time else None,
+        })
+    return render_template("index.html", cards=cards,
+                           runs=db.recent_runs(30), orders=db.recent_orders(50),
+                           feedback=db.recent_feedback(50),
+                           feedback_start=db.get_setting(feedback.START_KEY),
+                           nickname=db.get_setting("tm_nickname"))
+
+
+@app.post("/run/<name>")
+def run_now(name):
+    if name not in JOBS:
+        abort(404)
+    scheduler.add_job(run_job, args=[name], id=f"manual-{name}", replace_existing=True) \
+        if config.SCHEDULER_ENABLED else run_job(name)
+    return redirect(url_for("index"))
+
+
+@app.route("/runs/<int:run_id>")
+def run_detail(run_id):
+    r = db.get_run(run_id)
+    if not r:
+        abort(404)
+    return render_template("run.html", r=r)
+
+
+@app.post("/orders/<int:purchase_id>/retry")
+def order_retry(purchase_id):
+    """Forget an errored purchase so the next run tries it again."""
+    row = db.order_get(purchase_id)
+    if row and row["status"] == "error":
+        db.order_delete(purchase_id)
+    return redirect(url_for("index") + "#orders")
+
+
+@app.post("/feedback/<int:feedback_id>/retry")
+def feedback_retry(feedback_id):
+    row = db.feedback_get(feedback_id)
+    if row and row["status"] == "error":
+        db.feedback_delete(feedback_id)
+    return redirect(url_for("index") + "#feedback")
+
+
+@app.route("/check")
+def check():
+    """Connection test for Trade Me and Shopify (no writes)."""
+    out = {"trade_me": {"env": config.TM_ENV}, "shopify": {"store": config.SHOPIFY_STORE or None}}
+    try:
+        me = tm.me()
+        out["trade_me"].update(ok=True, nickname=me.get("Nickname"), member_id=me.get("MemberId"))
+    except Exception as e:  # noqa: BLE001
+        out["trade_me"].update(ok=False, error=str(e))
+    if shop.configured():
+        try:
+            d = shop.gql("{ shop { name myshopifyDomain } }")
+            out["shopify"].update(ok=True, name=d["shop"]["name"])
+        except Exception as e:  # noqa: BLE001
+            out["shopify"].update(ok=False, error=str(e))
+    else:
+        out["shopify"].update(ok=False, error="not set up in .env yet")
+    if request.args.get("format") == "json":
+        return jsonify(out)
+    return render_template("check.html", out=out)
+
+
+@app.route("/health")
+def health():
+    return {"ok": True, "build": config.BUILD_TIME}

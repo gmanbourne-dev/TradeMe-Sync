@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}TradeMe Sync{% endblock %}</title>
+<link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <a href="{{ url_for('index') }}" class="brand"><img src="{{ url_for('static', filename='logo.png') }}" alt=""> TradeMe Sync</a>
+  <span class="env env-{{ cfg.TM_ENV if cfg else '' }}">{{ (cfg.TM_ENV|upper) if cfg else '' }}</span>
+  <nav>
+    <a href="{{ url_for('index') }}">Dashboard</a>
+    <a href="{{ url_for('check') }}">Connection check</a>
+  </nav>
+</header>
+<main>{% block body %}{% endblock %}</main>
+<footer>{% if cfg and cfg.BUILD_TIME %}Build {{ cfg.BUILD_TIME }}{% endif %}</footer>
+</body>
+</html>

@@ -1,0 +1,87 @@
+"""
+Minimal Trade Me API client.
+
+Auth is OAuth 1.0a with PLAINTEXT signatures over HTTPS, using the token
+generated for our own account (no browser sign-in flow needed).
+"""
+import requests
+
+import config
+
+PAYMENT_METHODS = {0: "None", 1: "BankDeposit", 2: "CreditCard", 4: "Cash", 8: "SafeTrader",
+                   16: "Other", 32: "Ping", 64: "Afterpay"}
+FEEDBACK_TYPES = {0: "Negative", 1: "Positive", 2: "Neutral", 3: "TradeMe"}
+FEEDBACK_STATUS = {0: "Ok", 1: "AlreadyPlaced", 2: "AlreadyEdited", 3: "ErrorDeleting", 4: "MemberNotFound",
+                   5: "NotSelf", 6: "IncorrectMember", 7: "NotWinner", 8: "NotWinnerOffer", 10: "DatabaseError",
+                   11: "NotSupported", 12: "NoFixedPriceOffer", 13: "InvalidFeedback"}
+
+
+class TradeMeError(Exception):
+    pass
+
+
+def _auth_header():
+    if not all([config.TM_CONSUMER_KEY, config.TM_CONSUMER_SECRET, config.TM_TOKEN, config.TM_TOKEN_SECRET]):
+        raise TradeMeError("Trade Me keys missing from .env (TM_CONSUMER_KEY, TM_CONSUMER_SECRET, TM_TOKEN, TM_TOKEN_SECRET)")
+    return ('OAuth oauth_consumer_key="{k}", oauth_token="{t}", '
+            'oauth_signature_method="PLAINTEXT", oauth_signature="{cs}&{ts}"').format(
+        k=config.TM_CONSUMER_KEY, t=config.TM_TOKEN,
+        cs=config.TM_CONSUMER_SECRET, ts=config.TM_TOKEN_SECRET)
+
+
+def _request(method, path, params=None, body=None):
+    url = f"{config.TM_API}/{path}"
+    r = requests.request(method, url, params=params, json=body, timeout=30,
+                         headers={"Authorization": _auth_header(), "Accept": "application/json"})
+    if r.status_code >= 400:
+        raise TradeMeError(f"{method} {path} -> HTTP {r.status_code}: {r.text[:400]}")
+    return r.json() if r.content else {}
+
+
+def get(path, params=None):
+    return _request("GET", path, params=params)
+
+
+def post(path, body):
+    return _request("POST", path, body=body)
+
+
+# --------------------------------------------------------------------- calls
+def me():
+    """Our own member summary (MemberId, Nickname, ...)."""
+    return get("mytrademe/summary.json")
+
+
+def sold_items(flt="Last3Days"):
+    items, page = [], 1
+    while True:
+        data = get(f"mytrademe/solditems/{flt}.json", {"page": page, "rows": 50})
+        batch = data.get("List") or []
+        items += batch
+        if not batch or len(items) >= (data.get("TotalCount") or 0):
+            return items
+        page += 1
+
+
+def member_feedback(member_id, flt="Selling", since=None, max_pages=10):
+    items, page = [], 1
+    while page <= max_pages:
+        params = {"page": page, "rows": 50}
+        if since:
+            params["since"] = since
+        data = get(f"member/{member_id}/Feedback/{flt}.json", params)
+        batch = data.get("List") or []
+        items += batch
+        if not batch or len(items) >= (data.get("TotalCount") or 0):
+            break
+        page += 1
+    return items
+
+
+def place_feedback(text, purchase_id=None, listing_id=None, positive=True):
+    body = {"FeedbackType": 1 if positive else 2, "Text": text}
+    if purchase_id:
+        body["PurchaseId"] = purchase_id
+    elif listing_id:
+        body["ListingId"] = listing_id     # deprecated fallback for older trades
+    return post("mytrademe/feedback.json", body)

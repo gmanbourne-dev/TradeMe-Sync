@@ -1,0 +1,30 @@
+name: trademe-sync
+
+services:
+  trademe-sync:
+    image: ghcr.io/gmanbourne-dev/trademe-sync:latest
+    container_name: trademe-sync
+    restart: unless-stopped
+    ports:
+      - "8300:8300"
+    env_file:
+      - /DATA/AppData/testntools-shopify-sync/testntools-shopify-sync.env
+    volumes:
+      - /DATA/AppData/testntools-shopify-sync/data:/app/data
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: trademe-sync
+  author: Grant
+  category: Testntools
+  description:
+    en_us: Imports Trade Me sales into Shopify as orders and replies to positive buyer feedback. Dashboard shows each run, its log, imported orders and feedback replies.
+  developer: Testntools
+  tagline:
+    en_us: Trade Me to Shopify sync for Testntools
+  title:
+    en_us: TradeMe Sync
+  index: /
+  port_map: "8300"

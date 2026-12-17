@@ -1,0 +1,11 @@
+.env
+*.env
+data/
+__pycache__/
+*.pyc
+.venv/
+venv/
+sold_raw.json
+.DS_Store
+.git/
+.github/

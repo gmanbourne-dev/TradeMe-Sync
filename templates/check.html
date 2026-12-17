@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Connection check - TradeMe Sync{% endblock %}
+{% block body %}
+<p><a href="{{ url_for('index') }}">← Dashboard</a></p>
+<h2>Connection check</h2>
+<div class="cards">
+  <div class="card">
+    <h2>Trade Me ({{ out.trade_me.env }})</h2>
+    {% if out.trade_me.ok %}
+      <p class="s-ok">● Connected as <b>{{ out.trade_me.nickname }}</b> (member {{ out.trade_me.member_id }})</p>
+    {% else %}
+      <p class="s-error">● Not connected</p><pre class="log">{{ out.trade_me.error }}</pre>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h2>Shopify</h2>
+    {% if out.shopify.ok %}
+      <p class="s-ok">● Connected to <b>{{ out.shopify.name }}</b> ({{ out.shopify.store }})</p>
+    {% else %}
+      <p class="s-error">● Not connected</p><pre class="log">{{ out.shopify.error }}</pre>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
