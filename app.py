@@ -5,6 +5,7 @@ Runs as ONE gunicorn worker (the scheduler must exist only once).
 Dashboard on port 8300: job status, run now, run logs, imported orders,
 feedback replies, and a connection check.
 """
+import time
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -82,8 +83,16 @@ def index():
 def run_now(name):
     if name not in JOBS:
         abort(404)
-    scheduler.add_job(run_job, args=[name], id=f"manual-{name}", replace_existing=True) \
-        if config.SCHEDULER_ENABLED else run_job(name)
+    if config.SCHEDULER_ENABLED:
+        scheduler.add_job(run_job, args=[name], id=f"manual-{name}", replace_existing=True)
+        # Give the job a moment to start, so the page shows it running and then
+        # refreshes every 2 s until it finishes (see index.html).
+        for _ in range(20):
+            if jobs.is_running(name):
+                break
+            time.sleep(0.05)
+    else:
+        run_job(name)
     return redirect(url_for("index"))
 
 

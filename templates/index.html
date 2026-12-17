@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
-<meta http-equiv="refresh" content="60">
+{% set busy = cards | selectattr('running') | list %}
+<meta http-equiv="refresh" content="{{ 2 if busy else 60 }}">
 
 <section class="cards">
 {% for c in cards %}
