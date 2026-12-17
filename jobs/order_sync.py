@@ -90,6 +90,7 @@ def build_order(item, variant):
         "lineItems": [{
             "variantId": variant["id"],
             "quantity": qty,
+            "requiresShipping": True,
             "priceSet": _money_set(unit),
             "taxLines": _gst_line(lines_total),
         }],
@@ -101,6 +102,9 @@ def build_order(item, variant):
             "taxLines": _gst_line(ship),
         }],
     }
+    weight = ((variant.get("inventoryItem") or {}).get("measurement") or {}).get("weight")
+    if weight and weight.get("value"):
+        order["lineItems"][0]["weight"] = {"value": weight["value"], "unit": weight["unit"]}
     if buyer.get("Email"):
         order["email"] = buyer["Email"]
     if addr.get("PhoneNumber"):

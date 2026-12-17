@@ -60,7 +60,7 @@ def gql(query, variables=None):
 VARIANT_BY_SKU = """
 query($q: String!) {
   productVariants(first: 5, query: $q) {
-    nodes { id sku title inventoryQuantity product { id title status vendor } }
+    nodes { id sku title inventoryQuantity inventoryItem { requiresShipping measurement { weight { value unit } } } product { id title status vendor } }
   }
 }"""
 
