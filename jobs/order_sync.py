@@ -58,7 +58,8 @@ def build_order(item, variant):
     total = lines_total + ship
     addr = item.get("DeliveryAddress") or {}
     buyer = item.get("Buyer") or {}
-    full_name = (addr.get("Name") or buyer.get("Nickname") or "").strip()
+    full_name = (addr.get("Name") or f'{buyer.get("FirstName") or ""} {buyer.get("LastName") or ""}'.strip()
+                 or buyer.get("Nickname") or "").strip()
     first, _, last = full_name.partition(" ")
     pay = tm.PAYMENT_METHODS.get(item.get("PaymentMethod"), str(item.get("PaymentMethod")))
     paid = pay in ("Ping", "Afterpay", "CreditCard") and not item.get("IsPaymentPending", False)
@@ -93,7 +94,7 @@ def build_order(item, variant):
             "taxLines": _gst_line(lines_total),
         }],
         "shippingLines": [{
-            "title": item.get("SelectedShipping") or "Trade Me shipping",
+            "title": re.sub(r"^\$[\d,.]+\s*", "", item.get("SelectedShipping") or "") or "Trade Me shipping",
             "code": "trademe",
             "source": "trademe",
             "priceSet": _money_set(ship),
