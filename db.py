@@ -4,6 +4,7 @@ SQLite state, kept in the mounted data/ folder so it survives container updates.
   runs        one row per job run (status, summary, full log)
   orders      every Trade Me purchase seen, and what happened to it
   feedback    every buyer feedback seen, and our reply
+  listings    one row per Shopify product we list on Trade Me (live mode only)
   settings    small key/value store (e.g. feedback start time)
 """
 import json
@@ -52,6 +53,22 @@ CREATE TABLE IF NOT EXISTS feedback (
     their_text TEXT,
     date_entered TEXT,
     status TEXT,              -- replied | already | skipped | error
+    message TEXT,
+    updated TEXT
+);
+CREATE TABLE IF NOT EXISTS listings (
+    product_id TEXT PRIMARY KEY,  -- Shopify product ID (legacy number)
+    sku TEXT,
+    title TEXT,
+    listing_id INTEGER,           -- current (or last) Trade Me listing
+    status TEXT,                  -- live | closed | out_of_stock | removed | error
+    qty INTEGER,
+    price TEXT,
+    shipping TEXT,                -- shipping band name
+    end_time TEXT,                -- UTC close time of the current listing
+    req_hash TEXT,                -- what we last sent (change detection)
+    photo_key TEXT,               -- which Shopify photos the photo_ids are for
+    photo_ids TEXT,               -- JSON list of Trade Me photo IDs
     message TEXT,
     updated TEXT
 );
@@ -183,6 +200,40 @@ def feedback_delete(feedback_id):
 def recent_feedback(limit=100):
     with conn() as c:
         return c.execute("SELECT * FROM feedback ORDER BY updated DESC LIMIT ?", (limit,)).fetchall()
+
+
+# ------------------------------------------------------------------ listings
+def listing_get(product_id):
+    with conn() as c:
+        return c.execute("SELECT * FROM listings WHERE product_id=?", (str(product_id),)).fetchone()
+
+
+def listing_save(**row):
+    row["product_id"] = str(row["product_id"])
+    row["updated"] = now()
+    cols = ",".join(row)
+    qs = ",".join("?" * len(row))
+    upd = ",".join(f"{k}=excluded.{k}" for k in row if k != "product_id")
+    with conn() as c:
+        c.execute(f"INSERT INTO listings({cols}) VALUES({qs}) ON CONFLICT(product_id) DO UPDATE SET {upd}",
+                  tuple(row.values()))
+
+
+def listings_with_status(*statuses):
+    with conn() as c:
+        qs = ",".join("?" * len(statuses))
+        return c.execute(f"SELECT * FROM listings WHERE status IN ({qs})", statuses).fetchall()
+
+
+def recent_listings(limit=200):
+    with conn() as c:
+        return c.execute("SELECT * FROM listings ORDER BY updated DESC LIMIT ?", (limit,)).fetchall()
+
+
+def listing_counts():
+    with conn() as c:
+        return {r["status"]: r["n"] for r in
+                c.execute("SELECT status, COUNT(*) n FROM listings GROUP BY status").fetchall()}
 
 
 def to_dicts(rows):

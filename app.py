@@ -17,12 +17,14 @@ import db
 import jobs
 import shopify_client as shop
 import trademe as tm
-from jobs import feedback, order_sync
+from jobs import feedback, listings, order_sync
 
 app = Flask(__name__)
 db.init()
 
 JOBS = {
+    listings.NAME: {"title": "Shopify products → Trade Me listings", "func": listings.run,
+                    "mode": lambda: config.LISTING_MODE, "every": config.LISTING_MINUTES},
     order_sync.NAME: {"title": "Trade Me sales → Shopify orders", "func": order_sync.run,
                       "mode": lambda: config.ORDER_SYNC_MODE, "every": config.ORDER_SYNC_MINUTES},
     feedback.NAME: {"title": "Reply to positive buyer feedback", "func": feedback.run,
@@ -75,6 +77,7 @@ def index():
     return render_template("index.html", cards=cards,
                            runs=db.recent_runs(30), orders=db.recent_orders(50),
                            feedback=db.recent_feedback(50),
+                           listings=db.recent_listings(200), listing_counts=db.listing_counts(),
                            feedback_start=db.get_setting(feedback.START_KEY),
                            nickname=db.get_setting("tm_nickname"))
 
@@ -119,6 +122,17 @@ def feedback_retry(feedback_id):
     if row and row["status"] == "error":
         db.feedback_delete(feedback_id)
     return redirect(url_for("index") + "#feedback")
+
+
+@app.post("/listings/<product_id>/new")
+def listing_as_new(product_id):
+    """Forget the old Trade Me listing number so the next run lists the product as new.
+    Only for listings stuck in error after checking on Trade Me that the old one has closed."""
+    row = db.listing_get(product_id)
+    if row and row["status"] == "error":
+        db.listing_save(product_id=product_id, listing_id=None, end_time=None, req_hash=None,
+                        status="closed", message="cleared: list as new")
+    return redirect(url_for("index") + "#listings")
 
 
 @app.route("/check")

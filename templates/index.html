@@ -40,6 +40,28 @@
   </table>
 </section>
 
+<section id="listings">
+  <h2>Trade Me listings</h2>
+  <p class="muted">Recorded in LIVE mode only (dry runs are in the run log).
+  {% for k, v in listing_counts.items() %}{{ k }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  <table>
+    <tr><th>Updated</th><th>Product</th><th>SKU</th><th>Title</th><th>Listing</th><th>Price</th><th>Qty</th><th>Shipping</th><th>Closes</th><th>Status</th><th>Note</th><th></th></tr>
+    {% for l in listings %}
+    <tr>
+      <td>{{ l.updated|local }}</td>
+      <td><a href="https://admin.shopify.com/store/{{ cfg.SHOPIFY_STORE.split('.')[0] }}/products/{{ l.product_id }}" target="_blank">{{ l.product_id }}</a></td>
+      <td>{{ l.sku or '' }}</td><td class="small">{{ l.title or '' }}</td>
+      <td>{% if l.listing_id %}<a href="{{ cfg.TM_SITE }}/listing/{{ l.listing_id }}" target="_blank">{{ l.listing_id }}</a>{% endif %}</td>
+      <td>{{ l.price or '' }}</td><td>{{ l.qty if l.qty is not none else '' }}</td><td class="small">{{ l.shipping or '' }}</td>
+      <td>{{ l.end_time|local if l.end_time else '' }}</td>
+      <td class="s-{{ 'ok' if l.status == 'live' else 'warning' if l.status in ('closed','out_of_stock','removed') else l.status }}">{{ l.status }}</td>
+      <td class="small">{{ l.message or '' }}</td>
+      <td>{% if l.status == 'error' and l.listing_id %}<form method="post" action="{{ url_for('listing_as_new', product_id=l.product_id) }}" onsubmit="return confirm('Only do this if listing {{ l.listing_id }} has closed on Trade Me. List product {{ l.product_id }} as a new listing?')"><button class="small">List as new</button></form>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="12" class="muted">None yet</td></tr>{% endfor %}
+  </table>
+</section>
+
 <section id="orders">
   <h2>Trade Me sales</h2>
   <p class="muted">Recorded in LIVE mode only. Errors can be retried after fixing the cause (e.g. adding the SKU in Shopify).</p>

@@ -1,0 +1,112 @@
+group,band,min_kg,max_kg,template_name,options
+Bosch,A,0.0,0.5,Bosch A 0 - 0.5 kg,Express Nationwide $7.90; Rural Nationwide $8.90
+Bosch,B,0.5,2.0,Bosch B 0.5 - 2 kg,Express Nationwide $8.90; Rural Nationwide $10.90
+Bosch,C,2.0,5.0,Bosch C 2 - 5 kg,Express Auckland $9.90; Express North Island $11.90; Express South Island $16.90; Rural Auckland $11.90; Rural North Island $13.90; Rural South Island $18.90
+Bosch,D,5.0,10.0,Bosch D 5 - 10 kg,Rural Auckland $14.90; Rural North Island $20.90; Rural South Island $28.90; Standard Auckland $12.90; Standard North Island $18.90; Standard South Island $26.90
+Bosch,E,10.0,15.0,Bosch E 10 - 15 kg,Rural Auckland $14.90; Rural North Island $24.90; Rural South Island $34.90; Standard Auckland $12.90; Standard North Island $22.90; Standard South Island $32.90
+Bosch,F,15.0,20.0,Bosch F 15 - 20 kg,Rural Auckland $14.90; Rural North Island $30.90; Rural South Island $46.90; Standard Auckland $12.90; Standard North Island $28.90; Standard South Island $44.90
+Bosch,G,20.0,25.0,Bosch G 20 - 25 kg,Rural Auckland $14.90; Rural North Island $36.90; Rural South Island $57.90; Standard Auckland $12.90; Standard North Island $34.90; Standard South Island $55.90
+Bosch,H,25.0,50.0,Bosch H 25 - 50 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $105.00
+Bramley,A,0.0,0.5,Bramley A 0 - 0.5 kg,Express Nationwide $7.90; Rural Nationwide $10.90
+Bramley,B,0.5,2.0,Bramley B 0.5 - 2 kg,Express Nationwide $8.90; Rural Nationwide $12.90
+Bramley,C,2.0,5.0,Bramley C 2 - 5 kg,Express Auckland $16.90; Express North Island $19.90; Express South Island $31.90; Rural Auckland $20.90; Rural North Island $23.90; Rural South Island $35.90
+Bramley,D,5.0,10.0,Bramley D 5 - 10 kg,Express Auckland $16.90; Express North Island $28.90; Express South Island $34.90; Rural Auckland $20.90; Rural North Island $32.90; Rural South Island $38.90
+Bramley,E,10.0,15.0,Bramley E 10 - 15 kg,Express Auckland $16.90; Express North Island $28.90; Express South Island $39.90; Rural Auckland $20.90; Rural North Island $32.90; Rural South Island $43.90
+Bramley,F,15.0,20.0,Bramley F 15 - 20 kg,Express Auckland $16.90; Express North Island $33.90; Express South Island $64.90; Rural Auckland $20.90; Rural North Island $37.90; Rural South Island $68.90
+Bramley,G,20.0,25.0,Bramley G 20 - 25 kg,Express Auckland $16.90; Express North Island $33.90; Express South Island $69.90; Rural Auckland $20.90; Rural North Island $37.90; Rural South Island $73.90
+Bramley,H,25.0,50.0,Bramley H 25 - 50 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $105.00
+Bramley,I,50.0,75.0,Bramley I 50 - 75 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $125.00
+Bramley,J,75.0,100.0,Bramley J 75 - 100 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $165.00
+Bramley,K,100.0,125.0,Bramley K 100 - 125 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $185.00
+Bramley,L,125.0,150.0,Bramley L 125 - 150 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $220.00
+Bramley,M,150.0,175.0,Bramley M 150 - 175 kg,Freight Auckland $80.00; Freight North Island $80.00; Freight South Island $255.00
+Bramley,O,200.0,225.0,Bramley O 200 - 225 kg,Freight Auckland $90.00; Freight North Island $90.00; Freight South Island $320.00
+Bramley,P,225.0,250.0,Bramley P 225 - 250 kg,Freight Auckland $100.00; Freight North Island $100.00; Freight South Island $355.00
+Bramley,Q,250.0,275.0,Bramley Q 250 - 275 kg,Freight Auckland $120.00; Freight North Island $120.00; Freight South Island $390.00
+ECE Fast,A,0.0,0.5,ECE Fast A 0 - 0.5 kg,Express Nationwide $7.90; Rural Nationwide $8.90
+ECE Fast,B,0.5,2.0,ECE Fast B 0.5 - 2 kg,Express Nationwide $8.90; Rural Nationwide $10.90
+ECE Fast,C,2.0,5.0,ECE Fast C 2 - 5 kg,Express Auckland $9.90; Express North Island $11.90; Express South Island $16.90; Rural Auckland $11.90; Rural North Island $13.90; Rural South Island $18.90
+Eurotec,A,0.0,0.5,Eurotec A 0 - 0.5 kg,Express Nationwide $7.90; Rural Nationwide $10.90
+Eurotec,B,0.5,2.0,Eurotec B 0.5 - 2 kg,Express Nationwide $8.90; Rural Nationwide $12.90
+Eurotec,C,2.0,5.0,Eurotec C 2 - 5 kg,Express Auckland $16.90; Express North Island $19.90; Express South Island $31.90; Rural Auckland $20.90; Rural North Island $23.90; Rural South Island $35.90
+GS Traders,A,0.0,0.5,GS Traders A 0 - 0.5 kg,Express Nationwide $7.90; Rural Nationwide $8.90
+GS Traders,C,2.0,5.0,GS Traders C 2 - 5 kg,Express Auckland $9.90; Express North Island $11.90; Express South Island $16.90; Rural Auckland $11.90; Rural North Island $13.90; Rural South Island $18.90
+GS Traders,E,10.0,15.0,GS Traders E 10 - 15 kg,Rural Auckland $14.90; Rural North Island $24.90; Rural South Island $34.90; Standard Auckland $12.90; Standard North Island $22.90; Standard South Island $32.90
+Global Survey,C,2.0,5.0,Global Survey C 2 - 5 kg,Express Auckland $9.90; Express North Island $11.90; Express South Island $16.90; Rural Auckland $11.90; Rural North Island $13.90; Rural South Island $18.90
+Hindin Marquip,B,0.5,2.0,Hindin Marquip B 0.5 - 2 kg,Express Nationwide $8.90; Rural Nationwide $10.90
+Hobeca,A,0.0,0.5,Hobeca A 0 - 0.5 kg,Express Nationwide $7.90; Rural Nationwide $10.90
+Hobeca,B,0.5,2.0,Hobeca B 0.5 - 2 kg,Express Nationwide $8.90; Rural Nationwide $12.90
+Hobeca,C,2.0,5.0,Hobeca C 2 - 5 kg,Express Auckland $16.90; Express North Island $19.90; Express South Island $31.90; Rural Auckland $20.90; Rural North Island $23.90; Rural South Island $35.90
+Hobeca,D,5.0,10.0,Hobeca D 5 - 10 kg,Express Auckland $16.90; Express North Island $28.90; Express South Island $34.90; Rural Auckland $20.90; Rural North Island $32.90; Rural South Island $38.90
+Hobeca,E,10.0,15.0,Hobeca E 10 - 15 kg,Express Auckland $16.90; Express North Island $28.90; Express South Island $39.90; Rural Auckland $20.90; Rural North Island $32.90; Rural South Island $43.90
+Hobeca,F,15.0,20.0,Hobeca F 15 - 20 kg,Express Auckland $16.90; Express North Island $33.90; Express South Island $64.90; Rural Auckland $20.90; Rural North Island $37.90; Rural South Island $68.90
+Hobeca,G,20.0,25.0,Hobeca G 20 - 25 kg,Express Auckland $16.90; Express North Island $33.90; Express South Island $69.90; Rural Auckland $20.90; Rural North Island $37.90; Rural South Island $73.90
+Hobeca,H,25.0,50.0,Hobeca H 25 - 50 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $105.00
+Hobeca,I,50.0,75.0,Hobeca I 50 - 75 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $125.00
+Hobeca,J,75.0,100.0,Hobeca J 75 - 100 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $165.00
+Hobeca,K,100.0,125.0,Hobeca K 100 - 125 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $185.00
+Hobeca,L,125.0,150.0,Hobeca L 125 - 150 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $220.00
+Huddleston,A,0.0,0.5,Huddleston A 0 - 0.5 kg,Express Nationwide $7.90; Rural Nationwide $8.90
+Huddleston,B,0.5,2.0,Huddleston B 0.5 - 2 kg,Express Nationwide $8.90; Rural Nationwide $10.90
+Huddleston,C,2.0,5.0,Huddleston C 2 - 5 kg,Express Auckland $9.90; Express North Island $11.90; Express South Island $16.90; Rural Auckland $11.90; Rural North Island $13.90; Rural South Island $18.90
+Huddleston,D,5.0,10.0,Huddleston D 5 - 10 kg,Rural Auckland $14.90; Rural North Island $20.90; Rural South Island $28.90; Standard Auckland $12.90; Standard North Island $18.90; Standard South Island $26.90
+Huddleston,E,10.0,15.0,Huddleston E 10 - 15 kg,Rural Auckland $14.90; Rural North Island $24.90; Rural South Island $34.90; Standard Auckland $12.90; Standard North Island $22.90; Standard South Island $32.90
+Huddleston,F,15.0,20.0,Huddleston F 15 - 20 kg,Rural Auckland $14.90; Rural North Island $30.90; Rural South Island $46.90; Standard Auckland $12.90; Standard North Island $28.90; Standard South Island $44.90
+Pacific Hoists,A,0.0,0.5,Pacific Hoists A 0 - 0.5 kg,Express Nationwide $7.90; Rural Nationwide $10.90
+Pacific Hoists,B,0.5,2.0,Pacific Hoists B 0.5 - 2 kg,Express Nationwide $8.90; Rural Nationwide $12.90
+Pacific Hoists,C,2.0,5.0,Pacific Hoists C 2 - 5 kg,Express Auckland $16.90; Express North Island $19.90; Express South Island $31.90; Rural Auckland $20.90; Rural North Island $23.90; Rural South Island $35.90
+Pacific Hoists,D,5.0,10.0,Pacific Hoists D 5 - 10 kg,Express Auckland $16.90; Express North Island $28.90; Express South Island $34.90; Rural Auckland $20.90; Rural North Island $32.90; Rural South Island $38.90
+Pacific Hoists,E,10.0,15.0,Pacific Hoists E 10 - 15 kg,Express Auckland $16.90; Express North Island $28.90; Express South Island $39.90; Rural Auckland $20.90; Rural North Island $32.90; Rural South Island $43.90
+Pacific Hoists,F,15.0,20.0,Pacific Hoists F 15 - 20 kg,Express Auckland $16.90; Express North Island $33.90; Express South Island $64.90; Rural Auckland $20.90; Rural North Island $37.90; Rural South Island $68.90
+Pacific Hoists,G,20.0,25.0,Pacific Hoists G 20 - 25 kg,Express Auckland $16.90; Express North Island $33.90; Express South Island $69.90; Rural Auckland $20.90; Rural North Island $37.90; Rural South Island $73.90
+Pacific Hoists,H,25.0,50.0,Pacific Hoists H 25 - 50 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $105.00
+Pacific Hoists,I,50.0,75.0,Pacific Hoists I 50 - 75 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $125.00
+Pacific Hoists,J,75.0,100.0,Pacific Hoists J 75 - 100 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $165.00
+Pacific Hoists,K,100.0,125.0,Pacific Hoists K 100 - 125 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $185.00
+Pacific Hoists,L,125.0,150.0,Pacific Hoists L 125 - 150 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $220.00
+Pacific Hoists,M,150.0,175.0,Pacific Hoists M 150 - 175 kg,Freight Auckland $80.00; Freight North Island $80.00; Freight South Island $255.00
+Pacific Hoists,N,175.0,200.0,Pacific Hoists N 175 - 200 kg,Freight Auckland $90.00; Freight North Island $90.00; Freight South Island $290.00
+Pacific Hoists,O,200.0,225.0,Pacific Hoists O 200 - 225 kg,Freight Auckland $90.00; Freight North Island $90.00; Freight South Island $320.00
+Resto Supplies,A,0.0,0.5,Resto Supplies A 0 - 0.5 kg,Express Nationwide $7.90; Rural Nationwide $10.90
+Resto Supplies,C,2.0,5.0,Resto Supplies C 2 - 5 kg,Express Auckland $16.90; Express North Island $19.90; Express South Island $31.90; Rural Auckland $20.90; Rural North Island $23.90; Rural South Island $35.90
+Starrett,B,0.5,2.0,Starrett B 0.5 - 2 kg,Express Nationwide $8.90; Rural Nationwide $10.90
+Stratalign,A,0.0,0.5,Stratalign A 0 - 0.5 kg,Express Nationwide $7.90; Rural Nationwide $10.90
+Stratalign,C,2.0,5.0,Stratalign C 2 - 5 kg,Express Auckland $16.90; Express North Island $19.90; Express South Island $31.90; Rural Auckland $20.90; Rural North Island $23.90; Rural South Island $35.90
+Stratalign,D,5.0,10.0,Stratalign D 5 - 10 kg,Express Auckland $16.90; Express North Island $28.90; Express South Island $34.90; Rural Auckland $20.90; Rural North Island $32.90; Rural South Island $38.90
+Stratalign,E,10.0,15.0,Stratalign E 10 - 15 kg,Express Auckland $16.90; Express North Island $28.90; Express South Island $39.90; Rural Auckland $20.90; Rural North Island $32.90; Rural South Island $43.90
+Stratalign,G,20.0,25.0,Stratalign G 20 - 25 kg,Express Auckland $16.90; Express North Island $33.90; Express South Island $69.90; Rural Auckland $20.90; Rural North Island $37.90; Rural South Island $73.90
+Stratalign,H,25.0,50.0,Stratalign H 25 - 50 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $105.00
+Stratalign,J,75.0,100.0,Stratalign J 75 - 100 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $165.00
+Testntools,A,0.0,0.5,Testntools A 0 - 0.5 kg,Express Nationwide $7.90; Rural Nationwide $8.90
+Testntools,B,0.5,2.0,Testntools B 0.5 - 2 kg,Express Nationwide $8.90; Rural Nationwide $10.90
+Testntools,C,2.0,5.0,Testntools C 2 - 5 kg,Express Auckland $9.90; Express North Island $11.90; Express South Island $16.90; Rural Auckland $11.90; Rural North Island $13.90; Rural South Island $18.90
+Testntools,D,5.0,10.0,Testntools D 5 - 10 kg,Rural Auckland $14.90; Rural North Island $20.90; Rural South Island $28.90; Standard Auckland $12.90; Standard North Island $18.90; Standard South Island $26.90
+Testntools,E,10.0,15.0,Testntools E 10 - 15 kg,Rural Auckland $14.90; Rural North Island $24.90; Rural South Island $34.90; Standard Auckland $12.90; Standard North Island $22.90; Standard South Island $32.90
+Testntools,F,15.0,20.0,Testntools F 15 - 20 kg,Rural Auckland $14.90; Rural North Island $30.90; Rural South Island $46.90; Standard Auckland $12.90; Standard North Island $28.90; Standard South Island $44.90
+Testntools,G,20.0,25.0,Testntools G 20 - 25 kg,Rural Auckland $14.90; Rural North Island $36.90; Rural South Island $57.90; Standard Auckland $12.90; Standard North Island $34.90; Standard South Island $55.90
+Testntools,H,25.0,50.0,Testntools H 25 - 50 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $105.00
+Testntools,I,50.0,75.0,Testntools I 50 - 75 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $125.00
+Testntools,J,75.0,100.0,Testntools J 75 - 100 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $165.00
+Testntools,K,100.0,125.0,Testntools K 100 - 125 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $185.00
+Testntools,L,125.0,150.0,Testntools L 125 - 150 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $220.00
+Testntools,M,150.0,175.0,Testntools M 150 - 175 kg,Freight Auckland $80.00; Freight North Island $80.00; Freight South Island $255.00
+Testntools,N,175.0,200.0,Testntools N 175 - 200 kg,Freight Auckland $90.00; Freight North Island $90.00; Freight South Island $290.00
+Testntools,O,200.0,225.0,Testntools O 200 - 225 kg,Freight Auckland $90.00; Freight North Island $90.00; Freight South Island $320.00
+Testntools,P,225.0,250.0,Testntools P 225 - 250 kg,Freight Auckland $100.00; Freight North Island $100.00; Freight South Island $355.00
+Testntools,Q,250.0,275.0,Testntools Q 250 - 275 kg,Freight Auckland $120.00; Freight North Island $120.00; Freight South Island $390.00
+Testntools,R,275.0,300.0,Testntools R 275 - 300 kg,Freight Auckland $120.00; Freight North Island $120.00; Freight South Island $425.00
+Testntools,S,300.0,99999,Testntools S 300+ kg,Pick up only $0.00
+Toolware,A,0.0,0.5,Toolware A 0 - 0.5 kg,Express Nationwide $9.90; Rural Nationwide $22.90
+Toolware,B,0.5,2.0,Toolware B 0.5 - 2 kg,Express Auckland $12.90; Express Nationwide $14.90; Rural Auckland $25.90; Rural Nationwide $27.90
+Toolware,C,2.0,5.0,Toolware C 2 - 5 kg,Express Auckland $12.90; Express North Island $21.90; Express South Island $36.00; Rural Auckland $25.90; Rural North Island $34.90; Rural South Island $49.00
+Toolware,D,5.0,10.0,Toolware D 5 - 10 kg,Express Auckland $12.90; Express North Island $40.00; Express South Island $73.00; Rural Auckland $25.90; Rural North Island $53.00; Rural South Island $86.00
+Tusk,A,0.0,0.5,Tusk A 0 - 0.5 kg,Express Nationwide $7.90; Rural Nationwide $8.90
+Tusk,B,0.5,2.0,Tusk B 0.5 - 2 kg,Express Nationwide $8.90; Rural Nationwide $10.90
+Tusk,C,2.0,5.0,Tusk C 2 - 5 kg,Express Auckland $9.90; Express North Island $11.90; Express South Island $16.90; Rural Auckland $11.90; Rural North Island $13.90; Rural South Island $18.90
+Tusk,D,5.0,10.0,Tusk D 5 - 10 kg,Rural Auckland $14.90; Rural North Island $20.90; Rural South Island $28.90; Standard Auckland $12.90; Standard North Island $18.90; Standard South Island $26.90
+Tusk,E,10.0,15.0,Tusk E 10 - 15 kg,Rural Auckland $14.90; Rural North Island $24.90; Rural South Island $34.90; Standard Auckland $12.90; Standard North Island $22.90; Standard South Island $32.90
+Tusk,F,15.0,20.0,Tusk F 15 - 20 kg,Rural Auckland $14.90; Rural North Island $30.90; Rural South Island $46.90; Standard Auckland $12.90; Standard North Island $28.90; Standard South Island $44.90
+Tusk,G,20.0,25.0,Tusk G 20 - 25 kg,Rural Auckland $14.90; Rural North Island $36.90; Rural South Island $57.90; Standard Auckland $12.90; Standard North Island $34.90; Standard South Island $55.90
+Tusk,H,25.0,50.0,Tusk H 25 - 50 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $105.00
+Tusk,I,50.0,75.0,Tusk I 50 - 75 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $125.00
+Tusk,J,75.0,100.0,Tusk J 75 - 100 kg,Freight Auckland $75.00; Freight North Island $75.00; Freight South Island $165.00

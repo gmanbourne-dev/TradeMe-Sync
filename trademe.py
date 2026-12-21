@@ -4,6 +4,9 @@ Minimal Trade Me API client.
 Auth is OAuth 1.0a with PLAINTEXT signatures over HTTPS, using the token
 generated for our own account (no browser sign-in flow needed).
 """
+import base64
+import time
+
 import requests
 
 import config
@@ -29,10 +32,15 @@ def _auth_header():
         cs=config.TM_CONSUMER_SECRET, ts=config.TM_TOKEN_SECRET)
 
 
-def _request(method, path, params=None, body=None):
+def _request(method, path, params=None, body=None, timeout=30):
     url = f"{config.TM_API}/{path}"
-    r = requests.request(method, url, params=params, json=body, timeout=30,
-                         headers={"Authorization": _auth_header(), "Accept": "application/json"})
+    for attempt in (1, 2):
+        r = requests.request(method, url, params=params, json=body, timeout=timeout,
+                             headers={"Authorization": _auth_header(), "Accept": "application/json"})
+        if r.status_code == 429 and attempt == 1:      # rate limited: wait once, then retry
+            time.sleep(min(int(r.headers.get("Retry-After") or 30), 120))
+            continue
+        break
     if r.status_code >= 400:
         raise TradeMeError(f"{method} {path} -> HTTP {r.status_code}: {r.text[:400]}")
     return r.json() if r.content else {}
@@ -85,3 +93,35 @@ def place_feedback(text, purchase_id=None, listing_id=None, positive=True):
     elif listing_id:
         body["ListingId"] = listing_id     # deprecated fallback for older trades
     return post("mytrademe/feedback.json", body)
+
+
+# ------------------------------------------------------------------- selling
+# Business-rule failures come back as HTTP 200 with Success false: always check it.
+def validate_listing(req):
+    return post("Selling/Validate.json", req)
+
+
+def list_item(req):
+    return post("Selling.json", req)
+
+
+def edit_item(listing_id, req):
+    """Edit needs the COMPLETE listing request: anything left out is reset to default."""
+    return post("Selling/Edit.json", {**req, "ListingId": listing_id})
+
+
+def relist_with_edits(listing_id, req):
+    """Relist a CLOSED listing (expired, sold out or withdrawn). Returns the NEW ListingId."""
+    return post("Selling/RelistWithEdits.json", {**req, "ListingId": listing_id})
+
+
+def withdraw(listing_id, reason):
+    return post("Selling/Withdraw.json", {"ListingId": listing_id, "Type": 2, "Reason": reason[:255]})
+
+
+def upload_photo(data, filename, filetype):
+    d = _request("POST", "photos/Add.json", timeout=90, body={
+        "PhotoData": base64.b64encode(data).decode(), "FileName": filename, "FileType": filetype})
+    if d.get("Status") != 1 or not d.get("PhotoId"):
+        raise TradeMeError(f"photo upload refused (status {d.get('Status')})")
+    return d["PhotoId"]

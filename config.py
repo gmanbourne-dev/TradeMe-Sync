@@ -64,8 +64,27 @@ FEEDBACK_TEXT = os.environ.get("FEEDBACK_TEXT", "").replace("\\n", "\n") or (
     "The Team at Testntools."
 )
 
+# ------------------------------------------------------------- Job: listings
+# dry  = build each listing and ask Trade Me to VALIDATE it; creates nothing
+# live = list, edit, relist and withdraw our listings for real
+LISTING_MODE = os.environ.get("LISTING_MODE", "dry").strip().lower()
+LISTING_MINUTES = int(os.environ.get("LISTING_MINUTES", "30"))
+# Which products to list. Nothing is listed until one of these is set:
+#   LISTING_PRODUCT_IDS = Shopify product IDs, comma separated (drip-feed / testing)
+#   LISTING_ALL = true   every active product that passes the rules
+LISTING_PRODUCT_IDS = _list("LISTING_PRODUCT_IDS")
+LISTING_ALL = _bool("LISTING_ALL")
+# Most Trade Me write calls per run (list, relist, edit, withdraw, validate).
+# New listings and photo uploads are the slow part; the rest catches up next run.
+LISTING_MAX_WRITES = int(os.environ.get("LISTING_MAX_WRITES", "25"))
+# Live Marketplace listings must offer Ping. Sandbox has no Ping.
+LISTING_PAYMENT_METHODS = _list("LISTING_PAYMENT_METHODS", "Ping" if TM_ENV == "live" else "BankDeposit")
+LISTING_PHOTO_WIDTH = int(os.environ.get("LISTING_PHOTO_WIDTH", "1600"))
+LISTING_WITHDRAW_REASON = os.environ.get("LISTING_WITHDRAW_REASON", "Out of stock")
+
 # ------------------------------------------------------------------ General
 DATA_DIR = os.environ.get("DATA_DIR", "/app/data")
+RULES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rules")
 DB_PATH = os.path.join(DATA_DIR, "tm_sync.db")
 TIMEZONE = os.environ.get("TZ", "Pacific/Auckland")
 SCHEDULER_ENABLED = _bool("SCHEDULER_ENABLED", "true")

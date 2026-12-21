@@ -4,6 +4,7 @@ Internal Testntools tool, running in Docker on ZimaOS (port **8300**).
 
 | Job | What it does | Default |
 |---|---|---|
+| `listings` | Lists our Shopify products on Trade Me as **Buy Now only, multiple quantity** listings, using the rules in `rules/` (8% markup rounded to .90, brand, plain-text description, category from the Omnivore export, shipping options by supplier and weight band). Each listing runs `listing_days` and closes at `end_time` (2 days, 9pm), then is **relisted** with fresh details. Price/qty/text changes are **edited** onto live listings; stock 0 **withdraws** (relisted when stock returns). Products only listed once chosen in `LISTING_PRODUCT_IDS` or `LISTING_ALL=true`. Dry mode asks Trade Me to *validate* each listing. | every 30 min |
 | `order_sync` | Reads Trade Me sold items and creates matching **Shopify orders** (SKU match, Trade Me prices incl. GST, 15% GST lines, shipping line, paid via Ping, tags `TradeMe` + `TM<purchaseId>`, no customer emails, stock decremented). | every 10 min |
 | `feedback` | When a buyer leaves us **positive** feedback, places our standard positive feedback on them. Neutral/negative are left for manual handling. Only feedback received after first switch-on. | every 10 min |
 
@@ -23,7 +24,10 @@ Switch to `live` in the .env file one job at a time, after checking the dry-run 
 ```
 /DATA/AppData/testntools-shopify-sync/
   testntools-shopify-sync.env   # secrets + settings (see .env.example), chmod 600
-  data/tm_sync.db               # SQLite state: runs, orders, feedback (survives updates)
+  data/tm_sync.db               # SQLite state: runs, listings, orders, feedback (survives updates)
+  data/rules/category_mappings.csv   # Omnivore category export (required for listings)
+  data/rules/tm_config.toml          # optional: overrides the copy built into the image
+  data/rules/shipping_templates.csv  # optional: overrides the copy built into the image
   docker-compose.yml            # copy of the one in this repo
 ```
 
@@ -45,4 +49,8 @@ First time only: `docker login ghcr.io -u gmanbourne-dev` with a classic PAT tha
 - Duplicate orders prevented by the local database **and** a Shopify tag check (`TM<purchaseId>`).
 - Sandbox orders are created as Shopify **test** orders (`ORDER_TEST_FLAG=true`).
 - Purchases whose payment method isn't in `ORDER_PAYMENT_METHODS` are left and re-checked next run.
+- Listings: at most `LISTING_MAX_WRITES` Trade Me writes per run. A live listing is never
+  relisted or listed again automatically if Trade Me can't find it (no duplicates): it shows
+  as an error with a **List as new** button. If most live listings suddenly have no Shopify
+  product in a run, nothing is withdrawn and a warning is logged.
 - Anything that can't be matched (no SKU, SKU not in Shopify) is logged as an error, not guessed.

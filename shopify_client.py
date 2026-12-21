@@ -110,3 +110,56 @@ def create_order(order_input):
     if d["userErrors"]:
         raise ShopifyError("; ".join(f'{e.get("field")}: {e["message"]}' for e in d["userErrors"]))
     return d["order"]
+
+
+# ------------------------------------------------------------ product fetch
+PRODUCTS = """
+query($first: Int!, $after: String, $q: String) {
+  products(first: $first, after: $after, query: $q) {
+    nodes {
+      id legacyResourceId title handle vendor status tags onlineStoreUrl descriptionHtml
+      metafields(first: 30, namespace: "custom") { nodes { key type value } }
+      media(first: 20) { nodes { ... on MediaImage { image { url } } } }
+      variants(first: 2) { nodes {
+        sku price inventoryQuantity barcodes: barcode
+        inventoryItem { tracked measurement { weight { unit value } } }
+      } }
+    }
+    pageInfo { hasNextPage endCursor }
+  }
+}"""
+
+
+def _gql_patient(query, variables):
+    """gql() with waits when Shopify throttles (big catalogue fetches)."""
+    for attempt in range(6):
+        try:
+            return gql(query, variables)
+        except ShopifyError as e:
+            if "THROTTLED" not in str(e) or attempt == 5:
+                raise
+            time.sleep(2 ** attempt)
+
+
+def products(query="status:active"):
+    """All products matching a Shopify search query, with what a listing needs."""
+    out, after = [], None
+    while True:
+        page = _gql_patient(PRODUCTS, {"first": 50, "after": after, "q": query})["products"]
+        for n in page["nodes"]:
+            for v in n["variants"]["nodes"]:          # one barcode field -> list shape used by the rules
+                bc = v.pop("barcodes", None)
+                v["barcodes"] = {"nodes": [{"value": bc}] if bc else []}
+            out.append(n)
+        if not page["pageInfo"]["hasNextPage"]:
+            return out
+        after = page["pageInfo"]["endCursor"]
+
+
+def products_by_ids(ids):
+    out = []
+    ids = [str(i).strip() for i in ids if str(i).strip()]
+    for i in range(0, len(ids), 40):
+        chunk = ids[i:i + 40]
+        out += products(" OR ".join(f"id:{x}" for x in chunk))
+    return out

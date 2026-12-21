@@ -1,0 +1,82 @@
+# ============================================================================
+# Testntools -> Trade Me listings: rules
+# Used by the `listings` job. To change a rule without a new build, copy this
+# file to /DATA/AppData/testntools-shopify-sync/data/rules/ and edit that copy
+# (a copy there wins over the one built into the image).
+# ============================================================================
+
+[listing]
+subtitle_prefix  = "Testntools "     # subtitle = prefix + Shopify SKU
+listing_days     = 2                 # every listing runs this many days...
+end_time         = "21:00"           # ...and closes at this NZ time, then relists
+untracked_stock  = 10                # quantity sent when Shopify isn't tracking inventory
+
+# Trade Me price = Shopify price + markup, then rounded.
+price_markup_percent = 8
+# Rounding: "cents" (to the cent), "ten_cents", "dollar" (whole dollars),
+#           "ninety" (up to the next .90, e.g. 107.37 -> 107.90), "round_up_dollar"
+price_rounding = "ninety"
+
+# ----------------------------------------------------------------------------
+# Which products go to Trade Me
+# A product is listed only if it passes ALL of these.
+# Metafields are in the "custom" namespace, e.g. custom.do_not_list_on_trademe
+# ----------------------------------------------------------------------------
+[rules]
+# Skip a product when a metafield has this value (case-insensitive).
+exclude_if_metafield = { do_not_list_on_trademe = "true" }
+
+# Only list products where these metafields have these values (leave empty = no rule).
+# e.g. require_metafield = { list_on_trademe = "true" }
+require_metafield = {}
+
+# Skip products with any of these Shopify tags.
+exclude_tags = []
+
+# Skip these suppliers (e.g. while drip-feeding). Use the exact Shopify Vendor.
+exclude_vendors = []
+
+# If not empty, ONLY these suppliers are listed.
+only_vendors = []
+
+# Price limits (NZD, 0 = no limit).
+min_price = 0
+max_price = 0
+
+# ----------------------------------------------------------------------------
+# Shipping: Shopify Vendor -> shipping group.
+# Weight bands and shipping options for each group live in shipping_templates.csv.
+# Vendors not listed here use their name before " - " if a group of that name
+# exists (e.g. "Bosch - NZ" -> "Bosch"); otherwise the product is skipped and reported.
+# ----------------------------------------------------------------------------
+[shipping.vendor_group]
+"Tusk (Hua Tools) - NZ"   = "Tusk"
+# Goods we ship ourselves use the Testntools group
+"Testntools - NZ"         = "Testntools"
+"Aibolift - CN"           = "Testntools"
+"AliExpress - CN"         = "Testntools"
+"Bada Mechanical - CN"    = "Testntools"
+"CT Hardware - MY"        = "Testntools"
+"Ebay - OS"               = "Testntools"
+"Great Cutting - CN"      = "Testntools"
+"H-Lift - CN"             = "Testntools"
+"Henan Hi-Tech - CN"      = "Testntools"
+"Instant Panel - NZ"      = "Testntools"
+"Instrotech - UK"         = "Testntools"
+"Richon - HK"             = "Testntools"
+"Synergy Electronics - NZ" = "Testntools"
+"THK - HK"                = "Testntools"
+"ZJ Tools Manufacturing - CN" = "Testntools"
+
+# ----------------------------------------------------------------------------
+# Brand: custom.brand metafield if set; otherwise the title's first word.
+# ----------------------------------------------------------------------------
+[brands]
+# Title first word -> proper brand (fill in from the brand review)
+word_fix = { Pacific = "Pacific Hoists" }
+# Force a brand for every product from a supplier, e.g. { "Starrett - NZ" = "Starrett" }
+vendor_override = {}
+# First words that are not brands (brand left blank)
+not_brands = ["new", "used", "set", "pack", "kit", "the", "a", "x", "diamond",
+              "replacement", "genuine", "heavy", "mini", "large", "small", "digital",
+              "electric", "manual", "hydraulic", "pneumatic", "portable"]
