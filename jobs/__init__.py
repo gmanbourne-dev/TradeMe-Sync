@@ -13,13 +13,18 @@ _guard = threading.Lock()
 
 
 class RunLog:
-    def __init__(self):
+    def __init__(self, run_id=None):
         self.lines = []
         self.warnings = 0
         self.errors = 0
+        self.run_id = run_id
+        self._saved = datetime.now()
 
     def _add(self, level, msg):
         self.lines.append(f"{datetime.now():%H:%M:%S} {level:<5} {msg}")
+        if self.run_id and (datetime.now() - self._saved).total_seconds() >= 10:
+            self._saved = datetime.now()
+            db.run_progress(self.run_id, self.lines)
 
     def info(self, msg):
         self._add("INFO", msg)
@@ -43,8 +48,8 @@ def run(name, func, mode):
         if _running.get(name):
             return None
         _running[name] = True
-    log = RunLog()
     run_id = db.run_start(name, mode)
+    log = RunLog(run_id)
     try:
         summary = func(log) or ""
         status = "error" if log.errors else "warning" if log.warnings else "ok"

@@ -142,10 +142,12 @@ def _gql_patient(query, variables):
             time.sleep(2 ** attempt)
 
 
-def products(query="status:active"):
+def products(query="status:active", log=None):
     """All products matching a Shopify search query, with what a listing needs."""
     out, after = [], None
     while True:
+        if log and out and len(out) % 500 == 0:
+            log.info(f"  {len(out)} products read from Shopify so far")
         page = _gql_patient(PRODUCTS, {"first": 50, "after": after, "q": query})["products"]
         for n in page["nodes"]:
             for v in n["variants"]["nodes"]:          # one barcode field -> list shape used by the rules

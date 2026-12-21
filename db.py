@@ -99,6 +99,9 @@ def conn():
 def init():
     with conn() as c:
         c.executescript(SCHEMA)
+        # Runs still "running" at startup were cut off by a restart (e.g. a settings change).
+        c.execute("UPDATE runs SET status='error', finished=?, summary='Interrupted: the app restarted "
+                  "during this run' WHERE status='running'", (now(),))
 
 
 # ------------------------------------------------------------------ settings
@@ -120,6 +123,12 @@ def run_start(job, mode):
         cur = c.execute("INSERT INTO runs(job,mode,started,status,log) VALUES(?,?,?,?,?)",
                         (job, mode, now(), "running", ""))
         return cur.lastrowid
+
+
+def run_progress(run_id, log_lines):
+    """Save the log so far, so long runs show progress on the dashboard."""
+    with conn() as c:
+        c.execute("UPDATE runs SET log=? WHERE id=?", ("\n".join(log_lines), run_id))
 
 
 def run_finish(run_id, status, summary, log_lines):

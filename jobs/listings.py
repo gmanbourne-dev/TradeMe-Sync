@@ -178,7 +178,7 @@ def _select(log):
         return products
     if config.LISTING_ALL:
         log.info("LISTING_ALL: every active product")
-        return shop.products("status:active")
+        return shop.products("status:active", log=log)
     return None
 
 
@@ -197,6 +197,7 @@ def run(log):
     log.info(f"{len(products)} product(s) read from Shopify")
 
     budget = Budget(config.LISTING_MAX_WRITES)
+    rule_skips = {}
     n = {"listed": 0, "relisted": 0, "edited": 0, "withdrawn": 0, "valid": 0,
          "unchanged": 0, "skipped": 0, "no_stock": 0, "errors": 0, "waiting": 0}
 
@@ -210,7 +211,10 @@ def run(log):
 
         if b.skip:
             n["skipped"] += 1
-            log.info(f"{label}: SKIP {b.skip}")
+            if b.skip.startswith("rule:"):          # excluded on purpose: counted, not listed one by one
+                rule_skips[b.skip] = rule_skips.get(b.skip, 0) + 1
+            else:                                   # something to fix in Shopify: list it
+                log.info(f"{label}: SKIP {b.skip}")
             if live and mode == "live":
                 if budget.take():
                     n["withdrawn"] += _withdraw(row, f"not listable: {b.skip}", "removed", log)
@@ -295,6 +299,8 @@ def run(log):
                 log.info(f"{r['product_id']} '{(r['title'] or '')[:60]}': no longer selected")
                 n["withdrawn"] += _withdraw(r, "no longer selected", "removed", log)
 
+    for reason, count in sorted(rule_skips.items(), key=lambda kv: -kv[1]):
+        log.info(f"{count} skipped by {reason}")
     if n["waiting"]:
         log.info(f"{n['waiting']} waiting for the next run (write limit {config.LISTING_MAX_WRITES})")
     if mode != "live":
