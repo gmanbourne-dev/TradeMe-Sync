@@ -357,7 +357,6 @@ def build(p, R):
         "IsBrandNew": True,
         "SendPaymentInstructions": True,
         "PaymentMethods": [PAYMENT_CODES[m] for m in config.LISTING_PAYMENT_METHODS],
-        "ExternalReferenceId": pid,
     }
     if subtitle:
         req["Subtitle"] = subtitle
