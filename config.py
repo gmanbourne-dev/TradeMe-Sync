@@ -70,9 +70,11 @@ FEEDBACK_TEXT = os.environ.get("FEEDBACK_TEXT", "").replace("\\n", "\n") or (
 LISTING_MODE = os.environ.get("LISTING_MODE", "dry").strip().lower()
 LISTING_MINUTES = int(os.environ.get("LISTING_MINUTES", "30"))
 # Which products to list. Nothing is listed until one of these is set:
-#   LISTING_PRODUCT_IDS = Shopify product IDs, comma separated (drip-feed / testing)
+#   LISTING_SKUS = Shopify SKUs, comma separated (drip-feed / testing)
+#   LISTING_PRODUCT_IDS = Shopify product IDs, comma separated
 #   LISTING_ALL = true   every active product that passes the rules
 LISTING_PRODUCT_IDS = _list("LISTING_PRODUCT_IDS")
+LISTING_SKUS = _list("LISTING_SKUS")                  # same, by Shopify SKU (easier)
 LISTING_ALL = _bool("LISTING_ALL")
 # Most Trade Me write calls per run (list, relist, edit, withdraw, validate).
 # New listings and photo uploads are the slow part; the rest catches up next run.

@@ -163,3 +163,22 @@ def products_by_ids(ids):
         chunk = ids[i:i + 40]
         out += products(" OR ".join(f"id:{x}" for x in chunk))
     return out
+
+
+def products_by_skus(skus):
+    """Products whose (single) variant SKU exactly matches one of skus (case-insensitive).
+    Returns (products, skus not found)."""
+    want = {str(x).strip().lower(): str(x).strip() for x in skus if str(x).strip()}
+    found = {}
+    keys = list(want)
+    for i in range(0, len(keys), 25):
+        chunk = [want[k] for k in keys[i:i + 25]]
+        q = " OR ".join('sku:"' + k.replace('"', '') + '"' for k in chunk)
+        for p in products(q):
+            for v in p["variants"]["nodes"]:
+                k = (v.get("sku") or "").strip().lower()
+                if k in want:
+                    found[str(p["legacyResourceId"])] = p
+                    want[k] = None
+    missing = [v for v in want.values() if v]
+    return list(found.values()), missing

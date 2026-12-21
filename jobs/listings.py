@@ -1,7 +1,7 @@
 """
 Shopify products -> our Trade Me listings (Buy Now only, multiple quantity).
 
-Each run, for every selected product (LISTING_PRODUCT_IDS, or LISTING_ALL):
+Each run, for every selected product (LISTING_SKUS / LISTING_PRODUCT_IDS, or LISTING_ALL):
   - build the listing from Shopify using the rules files (listing_rules.py)
   - no listing yet ............ list it (photos uploaded first)
   - listing closed ............ relist it with today's details (new listing number)
@@ -163,9 +163,19 @@ rules_cfg = None
 
 
 def _select(log):
-    if config.LISTING_PRODUCT_IDS:
-        log.info(f"{len(config.LISTING_PRODUCT_IDS)} product ID(s) selected in LISTING_PRODUCT_IDS")
-        return shop.products_by_ids(config.LISTING_PRODUCT_IDS)
+    if config.LISTING_SKUS or config.LISTING_PRODUCT_IDS:
+        products = []
+        if config.LISTING_SKUS:
+            products, missing = shop.products_by_skus(config.LISTING_SKUS)
+            log.info(f"{len(config.LISTING_SKUS)} SKU(s) selected in LISTING_SKUS")
+            for sku in missing:
+                log.warn(f"SKU {sku}: not found in Shopify")
+        if config.LISTING_PRODUCT_IDS:
+            log.info(f"{len(config.LISTING_PRODUCT_IDS)} product ID(s) selected in LISTING_PRODUCT_IDS")
+            have = {str(p["legacyResourceId"]) for p in products}
+            products += [p for p in shop.products_by_ids(config.LISTING_PRODUCT_IDS)
+                         if str(p["legacyResourceId"]) not in have]
+        return products
     if config.LISTING_ALL:
         log.info("LISTING_ALL: every active product")
         return shop.products("status:active")
@@ -183,7 +193,7 @@ def run(log):
 
     products = _select(log)
     if products is None:
-        return "No products selected (set LISTING_PRODUCT_IDS or LISTING_ALL=true)"
+        return "No products selected (set LISTING_SKUS, LISTING_PRODUCT_IDS or LISTING_ALL=true)"
     log.info(f"{len(products)} product(s) read from Shopify")
 
     budget = Budget(config.LISTING_MAX_WRITES)
