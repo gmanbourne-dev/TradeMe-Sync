@@ -43,8 +43,10 @@ def run(log):
         fid = f.get("FeedbackId")
         if mode != "live":
             log.info("RAW Trade Me feedback item:\n" + db.dumps(f))
-        if f.get("IsSeller"):            # Trade Me: "whether the feedback is from the seller"
-            log.info(f"feedback {fid} on listing {f.get('ListingId')}: from the seller (us), ignored")
+        # Ignore feedback we placed ourselves. (IsSeller can't be used: Trade Me sets it
+        # true on buyer feedback about our sales, i.e. it means "we were the seller".)
+        if str((f.get("FeedbackFrom") or {}).get("MemberId")) == str(member):
+            log.info(f"feedback {fid} on listing {f.get('ListingId')}: placed by us, ignored")
             continue
         if db.feedback_get(fid):
             seen += 1
