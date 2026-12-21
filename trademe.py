@@ -125,3 +125,20 @@ def upload_photo(data, filename, filetype):
     if d.get("Status") != 1 or not d.get("PhotoId"):
         raise TradeMeError(f"photo upload refused (status {d.get('Status')})")
     return d["PhotoId"]
+
+
+# ----------------------------------------------------------------- shipping
+SALE_STATUSES = ("EmailSent", "PaymentReceived", "GoodsShipped", "SaleCompleted")
+
+
+def set_sale_status(purchase_id, status):
+    """Seller's status on a sale in our Sold Items list."""
+    assert status in SALE_STATUSES
+    return post(f"MyTradeMe/Status/{purchase_id}/{status}.json", {})
+
+
+def add_tracking(purchase_ids, courier, tracking_ref):
+    """Register a courier parcel against one or more sales to the same buyer."""
+    return post("MyTradeMe/CourierParcels.json", {"Parcel": {
+        "CourierCompany": courier, "TrackingReference": tracking_ref,
+        "AuctionSoldIds": [int(p) for p in purchase_ids]}})

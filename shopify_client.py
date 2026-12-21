@@ -182,3 +182,22 @@ def products_by_skus(skus):
                     want[k] = None
     missing = [v for v in want.values() if v]
     return list(found.values()), missing
+
+
+# -------------------------------------------------------------- fulfilments
+FULFILMENTS = """
+query($ids: [ID!]!) { nodes(ids: $ids) { ... on Order {
+  id name displayFulfillmentStatus cancelledAt
+  fulfillments(first: 10) { status createdAt trackingInfo(first: 5) { company number } }
+} } }"""
+
+
+def order_fulfilments(order_ids):
+    """{order gid: order node} for up to 100 orders at a time."""
+    out = {}
+    ids = list(order_ids)
+    for i in range(0, len(ids), 50):
+        for n in _gql_patient(FULFILMENTS, {"ids": ids[i:i + 50]})["nodes"]:
+            if n:
+                out[n["id"]] = n
+    return out

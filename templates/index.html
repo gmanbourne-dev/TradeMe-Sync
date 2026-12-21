@@ -66,7 +66,7 @@
   <h2>Trade Me sales</h2>
   <p class="muted">Recorded in LIVE mode only. Errors can be retried after fixing the cause (e.g. adding the SKU in Shopify).</p>
   <table>
-    <tr><th>Updated</th><th>Purchase</th><th>Listing</th><th>SKU</th><th>Qty</th><th>Total</th><th>Paid by</th><th>Buyer</th><th>Status</th><th>Shopify</th><th>Note</th><th></th></tr>
+    <tr><th>Updated</th><th>Purchase</th><th>Listing</th><th>SKU</th><th>Qty</th><th>Total</th><th>Paid by</th><th>Buyer</th><th>Status</th><th>Shopify</th><th>Shipped to TM</th><th>Note</th><th></th></tr>
     {% for o in orders %}
     <tr>
       <td>{{ o.updated|local }}</td><td>{{ o.purchase_id }}</td>
@@ -74,10 +74,11 @@
       <td>{{ o.sku or '' }}</td><td>{{ o.qty or '' }}</td><td>{{ o.total or '' }}</td><td>{{ o.payment or '' }}</td>
       <td>{{ o.buyer or '' }}</td><td class="s-{{ 'ok' if o.status == 'created' else o.status }}">{{ o.status }}</td>
       <td>{% if o.shopify_id %}<a href="https://admin.shopify.com/store/{{ cfg.SHOPIFY_STORE.split('.')[0] }}/orders/{{ o.shopify_id.split('/')[-1] }}" target="_blank">{{ o.shopify_order }}</a>{% endif %}</td>
+      <td class="small {{ 's-error' if o.ship_status == 'error' else '' }}">{{ o.tracking or o.ship_status or '' }}{% if o.ship_message %}<br>{{ o.ship_message }}{% endif %}{% if o.ship_status == 'error' %}<form method="post" action="{{ url_for('ship_retry', purchase_id=o.purchase_id) }}"><button class="small">Resend</button></form>{% endif %}</td>
       <td class="small">{{ o.message or '' }}</td>
       <td>{% if o.status == 'error' %}<form method="post" action="{{ url_for('order_retry', purchase_id=o.purchase_id) }}"><button class="small">Retry</button></form>{% endif %}</td>
     </tr>
-    {% else %}<tr><td colspan="12" class="muted">None yet</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="13" class="muted">None yet</td></tr>{% endfor %}
   </table>
 </section>
 
