@@ -1,15 +1,15 @@
 """
 Shopify product -> Trade Me listing request.
 
-Same rules as the old My Products feed (tm_feed.py): price markup and rounding,
-brand, plain-text description, category from the Omnivore export, shipping by
-supplier group and weight band. Rules files live in rules/ in the image; a copy
+Shopify is the source of truth: everything comes from the product, plus these
+rules: price markup and rounding, brand, plain-text description, Trade Me
+category, shipping by supplier group and weight band. Rules files live in rules/ in the image; a copy
 in DATA_DIR/rules/ wins, so rules can be changed without a rebuild.
 
   tm_config.toml          listing rules
   shipping_templates.csv  supplier group, weight band, shipping options
-  category_mappings.csv   Omnivore export: Shopify product ID -> Trade Me category
-                          (DATA_DIR/rules/ only, not in the repo)
+  trademe_categories.csv  Shopify SKU -> Trade Me category ID
+                          (a custom.trademe_category metafield on the product wins)
 """
 import csv
 import hashlib
@@ -69,16 +69,16 @@ def load_templates():
 
 
 def load_categories():
-    """Shopify product ID -> Trade Me category ID (last segment of marketcat)."""
-    path = rules_path("category_mappings.csv")
+    """Shopify SKU (case-insensitive) -> Trade Me category ID."""
+    path = rules_path("trademe_categories.csv")
     if not os.path.exists(path):
-        return None
+        return {}
     m = {}
     with open(path, encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
-            cat = (row.get("marketcat") or "").strip("-").split("-")[-1]
-            if cat:
-                m[row["sku"].strip()] = cat.lstrip("0") or cat
+            sku, cat = (row.get("sku") or "").strip(), (row.get("category_id") or "").strip()
+            if sku and cat:
+                m[sku.lower()] = cat
     return m
 
 
@@ -298,11 +298,6 @@ def build(p, R):
     why = rule_skip(p, price, R)
     if why:
         return skip(why)
-    if R.categories is None:
-        return skip("category_mappings.csv missing from data/rules/")
-    cat = R.categories.get(pid)
-    if not cat:
-        return skip("no Trade Me category mapping")
     kg = to_kg(((v.get("inventoryItem") or {}).get("measurement") or {}).get("weight"))
     if not kg:
         return skip("no weight")
@@ -320,6 +315,10 @@ def build(p, R):
     stock = (max(0, int(v.get("inventoryQuantity") or 0)) if tracked
              else int(L.get("untracked_stock", 10)))
     sku = (v.get("sku") or "").strip()
+    cat = (metafield(p, "trademe_category") or "").strip() or R.categories.get(sku.lower())
+    if not cat:
+        return skip("no Trade Me category (add the SKU to trademe_categories.csv "
+                    "or set the custom.trademe_category metafield)")
     brand, _ = brand_for(p, R)
     gtin = next((x["value"] for x in (v.get("barcodes") or {}).get("nodes", [])), "")
 

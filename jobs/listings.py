@@ -179,8 +179,7 @@ def run(log):
     log.info(f"Trade Me {config.TM_ENV}, mode {mode.upper()}, max {config.LISTING_MAX_WRITES} writes, "
              f"{config.LISTING_PAYMENT_METHODS} payment, "
              f"{rules_cfg.L.get('listing_days')} days closing {rules_cfg.L.get('end_time')}")
-    if rules_cfg.categories is None:
-        log.warn("category_mappings.csv not found in data/rules/: every product will be skipped")
+    log.info(f"{len(rules_cfg.categories)} SKU categories loaded from trademe_categories.csv")
 
     products = _select(log)
     if products is None:
