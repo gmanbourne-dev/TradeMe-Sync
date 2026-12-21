@@ -119,6 +119,7 @@ query($first: Int!, $after: String, $q: String) {
     nodes {
       id legacyResourceId title handle vendor status tags onlineStoreUrl descriptionHtml
       metafields(first: 30, namespace: "custom") { nodes { key type value } }
+      collections(first: 50) { nodes { legacyResourceId title } }
       media(first: 20) { nodes { ... on MediaImage { image { url } } } }
       variants(first: 2) { nodes {
         sku price inventoryQuantity barcodes: barcode

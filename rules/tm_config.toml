@@ -30,6 +30,14 @@ exclude_if_metafield = { do_not_list_on_trademe = "true" }
 # e.g. require_metafield = { list_on_trademe = "true" }
 require_metafield = {}
 
+# Skip products in any of these Shopify collections (collection ID, from the
+# number at the end of the collection's admin URL; renaming a collection is fine).
+# Release suppliers by editing the collection's conditions in Shopify, as before.
+exclude_collections = [
+  511975522357,   # Block TradeMe Listing (permanent)
+  514906718261,   # TEMPORARILY Block TradeMe Listing (drip-feed by supplier)
+]
+
 # Skip products with any of these Shopify tags.
 exclude_tags = []
 

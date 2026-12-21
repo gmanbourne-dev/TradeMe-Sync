@@ -202,6 +202,11 @@ def rule_skip(p, price, R):
     for k, val in r.get("require_metafield", {}).items():
         if (metafield(p, k) or "").strip().lower() != str(val).lower():
             return f"rule: requires {k} = {val}"
+    block = {str(c) for c in r.get("exclude_collections", [])}
+    if block:
+        for c in (p.get("collections") or {}).get("nodes", []):
+            if str(c.get("legacyResourceId")) in block:
+                return f"rule: in collection '{c.get('title')}'"
     tags = {t.lower() for t in p.get("tags") or []}
     hit = tags & {t.lower() for t in r.get("exclude_tags", [])}
     if hit:
