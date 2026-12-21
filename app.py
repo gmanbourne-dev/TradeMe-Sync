@@ -17,7 +17,7 @@ import db
 import jobs
 import shopify_client as shop
 import trademe as tm
-from jobs import feedback, listings, order_sync, tracking
+from jobs import feedback, listings, order_sync
 
 app = Flask(__name__)
 db.init()
@@ -27,8 +27,6 @@ JOBS = {
                     "mode": lambda: config.LISTING_MODE, "every": config.LISTING_MINUTES},
     order_sync.NAME: {"title": "Trade Me sales → Shopify orders", "func": order_sync.run,
                       "mode": lambda: config.ORDER_SYNC_MODE, "every": config.ORDER_SYNC_MINUTES},
-    tracking.NAME: {"title": "Shopify shipped → Trade Me tracking", "func": tracking.run,
-                    "mode": lambda: config.TRACKING_MODE, "every": config.TRACKING_MINUTES},
     feedback.NAME: {"title": "Reply to positive buyer feedback", "func": feedback.run,
                     "mode": lambda: config.FEEDBACK_MODE, "every": config.FEEDBACK_MINUTES},
 }
@@ -115,15 +113,6 @@ def order_retry(purchase_id):
     row = db.order_get(purchase_id)
     if row and row["status"] == "error":
         db.order_delete(purchase_id)
-    return redirect(url_for("index") + "#orders")
-
-
-@app.post("/orders/<int:purchase_id>/ship-retry")
-def ship_retry(purchase_id):
-    """Clear a failed tracking update so the next run sends it again."""
-    row = db.order_get(purchase_id)
-    if row and row["ship_status"] == "error":
-        db.order_ship_save(purchase_id, None, None, None)
     return redirect(url_for("index") + "#orders")
 
 

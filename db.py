@@ -43,10 +43,7 @@ CREATE TABLE IF NOT EXISTS orders (
     shopify_order TEXT,       -- e.g. #1234
     shopify_id TEXT,
     message TEXT,
-    updated TEXT,
-    ship_status TEXT,         -- sent | no_tracking | error  (tracking job)
-    tracking TEXT,            -- courier + number sent to Trade Me
-    ship_message TEXT
+    updated TEXT
 );
 CREATE TABLE IF NOT EXISTS feedback (
     feedback_id INTEGER PRIMARY KEY,
@@ -99,20 +96,9 @@ def conn():
             c.close()
 
 
-MIGRATIONS = [  # columns added after the first release (older databases)
-    ("orders", "ship_status", "TEXT"),
-    ("orders", "tracking", "TEXT"),
-    ("orders", "ship_message", "TEXT"),
-]
-
-
 def init():
     with conn() as c:
         c.executescript(SCHEMA)
-        for table, col, typ in MIGRATIONS:
-            have = {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}
-            if col not in have:
-                c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
 
 
 # ------------------------------------------------------------------ settings
@@ -178,19 +164,6 @@ def order_save(**row):
     with conn() as c:
         c.execute(f"INSERT INTO orders({cols}) VALUES({qs}) ON CONFLICT(purchase_id) DO UPDATE SET {upd}",
                   tuple(row.values()))
-
-
-def orders_awaiting_shipment(limit=200):
-    with conn() as c:
-        return c.execute("SELECT * FROM orders WHERE status='created' AND shopify_id IS NOT NULL "
-                         "AND (ship_status IS NULL OR ship_status='') ORDER BY updated LIMIT ?",
-                         (limit,)).fetchall()
-
-
-def order_ship_save(purchase_id, ship_status, tracking, message):
-    with conn() as c:
-        c.execute("UPDATE orders SET ship_status=?, tracking=?, ship_message=? WHERE purchase_id=?",
-                  (ship_status, tracking, message, purchase_id))
 
 
 def order_delete(purchase_id):

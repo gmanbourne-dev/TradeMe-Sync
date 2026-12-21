@@ -84,15 +84,6 @@ LISTING_PAYMENT_METHODS = _list("LISTING_PAYMENT_METHODS", "Ping" if TM_ENV == "
 LISTING_PHOTO_WIDTH = int(os.environ.get("LISTING_PHOTO_WIDTH", "1600"))
 LISTING_WITHDRAW_REASON = os.environ.get("LISTING_WITHDRAW_REASON", "Out of stock")
 
-# ------------------------------------------------------------- Job: tracking
-# When a Trade Me order is fulfilled in Shopify: send the tracking number to
-# Trade Me (courier parcel) and mark the sale "Goods shipped".
-TRACKING_MODE = os.environ.get("TRACKING_MODE", "dry").strip().lower()
-TRACKING_MINUTES = int(os.environ.get("TRACKING_MINUTES", "10"))
-# Shopify courier name -> Trade Me CourierCompany, e.g. "NZ Post=CourierPost,DHL Express=DHL".
-# Names not listed are sent as Shopify has them.
-TRACKING_COURIERS = dict(x.split("=", 1) for x in _list("TRACKING_COURIERS") if "=" in x)
-
 # ------------------------------------------------------------------ General
 DATA_DIR = os.environ.get("DATA_DIR", "/app/data")
 RULES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rules")
