@@ -84,6 +84,11 @@ LISTING_PAYMENT_METHODS = _list("LISTING_PAYMENT_METHODS", "Ping" if TM_ENV == "
 LISTING_PHOTO_WIDTH = int(os.environ.get("LISTING_PHOTO_WIDTH", "1600"))
 LISTING_WITHDRAW_REASON = os.environ.get("LISTING_WITHDRAW_REASON", "Out of stock")
 
+# ------------------------------------------------------------- Job: cleanup
+# One-off, manual only: withdraw current listings TradeMe Sync didn't create.
+CLEANUP_MODE = os.environ.get("CLEANUP_MODE", "dry").strip().lower()
+CLEANUP_MAX = int(os.environ.get("CLEANUP_MAX", "500"))
+
 # ------------------------------------------------------------------ General
 DATA_DIR = os.environ.get("DATA_DIR", "/app/data")
 RULES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rules")

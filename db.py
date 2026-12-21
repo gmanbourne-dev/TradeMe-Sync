@@ -228,6 +228,11 @@ def listing_save(**row):
                   tuple(row.values()))
 
 
+def all_listing_ids():
+    with conn() as c:
+        return c.execute("SELECT listing_id FROM listings WHERE listing_id IS NOT NULL").fetchall()
+
+
 def listings_with_status(*statuses):
     with conn() as c:
         qs = ",".join("?" * len(statuses))

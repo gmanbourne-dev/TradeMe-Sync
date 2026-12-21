@@ -18,7 +18,7 @@
     {% else %}
       <p class="muted">Not run yet</p>
     {% endif %}
-    <p class="muted">Every {{ c.every }} min{% if c.next %} · next {{ c.next|local }}{% endif %}</p>
+    <p class="muted">{% if c.every %}Every {{ c.every }} min{% if c.next %} · next {{ c.next|local }}{% endif %}{% else %}Manual only{% endif %}</p>
     <form method="post" action="{{ url_for('run_now', name=c.name) }}">
       <button {% if c.running %}disabled{% endif %}>{{ 'Running…' if c.running else 'Run now' }}</button>
     </form>
