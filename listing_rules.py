@@ -281,6 +281,8 @@ class Built:
 def build(p, R):
     pid = str(p["legacyResourceId"])
     b = Built(pid, p["title"])
+    nodes = (p.get("variants") or {}).get("nodes") or []
+    b.sku = ((nodes[0].get("sku") if nodes else "") or "").strip()   # for log labels, even when skipped
 
     def skip(reason):
         b.skip = reason
