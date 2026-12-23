@@ -25,9 +25,10 @@ Switch to `live` in the .env file one job at a time, after checking the dry-run 
 /DATA/AppData/testntools-shopify-sync/
   testntools-shopify-sync.env   # secrets + settings (see .env.example), chmod 600
   data/tm_sync.db               # SQLite state: runs, listings, orders, feedback (survives updates)
-  data/rules/                   # optional: edited copies of tm_config.toml,
-                                #   shipping_templates.csv or trademe_categories.csv
-                                #   (override the copies built into the image)
+  data/rules/                   # THE rules (tm_config.toml, shipping_templates.csv,
+                                #   trademe_categories.csv): copied from the image's
+                                #   defaults on first start, then edited on the
+                                #   dashboard's Rules page (saves are checked; .bak kept)
   docker-compose.yml            # copy of the one in this repo
 ```
 

@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Rules · TradeMe Sync{% endblock %}
+{% block body %}
+<style>
+  .msg { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; }
+  .msg.ok { background: #e3f6e8; color: #1a7f37; } .msg.bad { background: #fdecea; color: #c62828; }
+  .toc a { margin-right: 14px; }
+  textarea.cfg { width: 100%; height: 560px; font: 12px/1.5 ui-monospace, Consolas, monospace; padding: 10px;
+                 border: 1px solid #d5d9e0; border-radius: 6px; }
+  #ship input { width: 100%; border: 1px solid transparent; padding: 3px 4px; font: inherit; background: transparent; }
+  #ship input:focus { border-color: #2a5bd7; background: #fff; outline: none; }
+  #ship tr.changed td { background: #fff8e1; } #ship tr.new td { background: #e8f5e9; }
+  #ship td.n { width: 80px; } #ship td.b { width: 60px; } #ship td.g { width: 170px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+  .bar select, .bar input[type=text] { padding: 6px; border: 1px solid #d5d9e0; border-radius: 5px; }
+  button.ghost { background: #fff; color: #c62828; border: 1px solid #e0c0c0; }
+  ul.errs { color: #c62828; margin: 6px 0; } ul.warns { color: #b26a00; margin: 6px 0; }
+  .nogroup { color: #c62828; font-weight: 600; }
+</style>
+
+{% if msg %}<div class="msg ok">{{ msg }}</div>{% endif %}
+{% if err %}<div class="msg bad">{{ err }}</div>{% endif %}
+
+<p class="toc"><a href="#vendors">Vendors → shipping groups</a><a href="#shipping">Shipping rates</a>
+<a href="#settings">Listing settings</a><a href="#categories">Categories</a></p>
+<p class="muted">These are the only copies the app uses (stored in data/rules on ZimaOS). Changes apply from the
+next listings run. Each save is checked first, and the previous version is kept as a .bak file.</p>
+
+<section id="vendors">
+  <h2>Vendors → shipping groups</h2>
+  <p class="muted small">Every Shopify vendor and the shipping group its products use. Vendors are matched to a group
+  in Listing settings (<code>[shipping.vendor_group]</code>) or, if not listed there, by the name before " - ".</p>
+  {% if vendor_error %}<p class="s-error">Couldn't read vendors from Shopify: {{ vendor_error }}</p>{% endif %}
+  <table>
+    <tr><th>Shopify vendor</th><th>Shipping group</th><th>How</th><th>Weight bands</th></tr>
+    {% for v, g, how, bands in vendor_rows %}
+    <tr><td>{{ v }}</td><td>{% if g %}<a href="#shipping" onclick="filterGroup('{{ g }}')">{{ g }}</a>{% endif %}</td>
+      <td class="{{ 'nogroup' if not g else 'muted small' }}">{{ how }}</td><td class="small">{{ bands }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section id="shipping">
+  <h2>Shipping rates</h2>
+  <p class="muted small">One row per group and weight band (a band covers weights above the previous band's max, up to
+  and including its own max). Options: <code>Method $price; Method $price</code>, or <code>Pick up only $0.00</code>.</p>
+  <div class="bar">
+    <label>Group <select id="gfilter" onchange="render()"><option value="">All groups</option></select></label>
+    <button type="button" class="small" onclick="addRow()">+ Add band</button>
+    <button type="button" id="savebtn" onclick="saveShip()">Save shipping</button>
+    <span id="shipstatus" class="muted small"></span>
+  </div>
+  <div id="shipmsgs">{% if ship_warnings %}<ul class="warns">{% for w in ship_warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}</div>
+  <table id="ship">
+    <thead><tr><th>Group</th><th>Band</th><th>Min kg</th><th>Max kg</th><th>Options</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<section id="settings">
+  <h2>Listing settings</h2>
+  <p class="muted small">Price markup and rounding, listing length and closing time, which products list (collections,
+  metafields, vendors, prices), vendor → shipping group, brand fixes, the shortened-description note and combined
+  shipping weight. Lines starting with # are notes.</p>
+  {% if config_errors %}<ul class="errs">{% for e in config_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <form method="post" action="{{ url_for('rules_config_save') }}">
+    <textarea class="cfg" name="text" spellcheck="false">{{ config_text }}</textarea>
+    <div class="bar"><button>Save listing settings</button></div>
+  </form>
+</section>
+
+<section id="categories">
+  <h2>Trade Me categories</h2>
+  <p class="muted small">{{ cat_count }} SKUs have a Trade Me category. A product without one is skipped.
+  A <code>custom.trademe_category</code> metafield on the product overrides this list.</p>
+  <form class="bar" method="get" action="{{ url_for('rules_view') }}#categories">
+    <input type="text" name="sku" value="{{ sku }}" placeholder="Find SKU">
+    <button class="small">Find</button>
+    <a href="{{ url_for('rules_categories_download') }}">Download all (CSV)</a>
+  </form>
+  {% if found is not none %}
+  <table>
+    <tr><th>SKU</th><th>Category ID</th><th>Category</th><th></th></tr>
+    {% for r in found %}
+    <tr><td>{{ r.sku }}</td><td>{{ r.category_id }}</td><td class="small">{{ r.category_name }}</td>
+      <td><form method="post" action="{{ url_for('rules_category_delete') }}" onsubmit="return confirm('Remove {{ r.sku }}?')">
+        <input type="hidden" name="sku" value="{{ r.sku }}"><button class="small ghost">Remove</button></form></td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No SKU contains "{{ sku }}"</td></tr>{% endfor %}
+  </table>
+  {% endif %}
+  <form class="bar" method="post" action="{{ url_for('rules_category_set') }}">
+    <input type="text" name="sku" placeholder="SKU" value="{{ sku }}" required>
+    <input type="text" name="category_id" placeholder="Category ID e.g. 8824" required>
+    <input type="text" name="category_name" placeholder="Category name (optional)">
+    <button class="small">Add / change</button>
+  </form>
+  <form class="bar" method="post" action="{{ url_for('rules_categories_upload') }}" enctype="multipart/form-data"
+        onsubmit="return confirm('Replace ALL categories with this file?')">
+    <input type="file" name="file" accept=".csv"> <button class="small">Replace all from CSV</button>
+    <span class="muted small">Columns: sku, category_id, category_name</span>
+  </form>
+</section>
+
+<script>
+const rows = {{ shipping|tojson }}.map(r => ({group: r.group, band: r.band, min_kg: r.min_kg, max_kg: r.max_kg,
+                                             options: r.options, _orig: JSON.stringify([r.group, r.band, r.min_kg, r.max_kg, r.options])}));
+let dirty = false;
+const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+function groups() { return [...new Set(rows.filter(r => !r._del).map(r => r.group).filter(Boolean))].sort((a, b) => a.localeCompare(b)); }
+function fillFilter() {
+  const sel = document.getElementById("gfilter"), cur = sel.value;
+  sel.innerHTML = '<option value="">All groups</option>' + groups().map(g => `<option ${g === cur ? "selected" : ""}>${esc(g)}</option>`).join("");
+}
+function filterGroup(g) { fillFilter(); document.getElementById("gfilter").value = g; render(); }
+function render() {
+  const g = document.getElementById("gfilter").value;
+  const tb = document.querySelector("#ship tbody");
+  tb.innerHTML = rows.map((r, i) => {
+    if (r._del || (g && r.group !== g && !r._new)) return "";
+    const changed = r._new ? "new" : (JSON.stringify([r.group, r.band, r.min_kg, r.max_kg, r.options]) !== r._orig ? "changed" : "");
+    return `<tr class="${changed}">
+      <td class="g"><input value="${esc(r.group)}" oninput="upd(${i},'group',this.value)"></td>
+      <td class="b"><input value="${esc(r.band)}" oninput="upd(${i},'band',this.value)"></td>
+      <td class="n"><input value="${esc(r.min_kg)}" oninput="upd(${i},'min_kg',this.value)"></td>
+      <td class="n"><input value="${esc(r.max_kg)}" oninput="upd(${i},'max_kg',this.value)"></td>
+      <td><input value="${esc(r.options)}" oninput="upd(${i},'options',this.value)"></td>
+      <td><button type="button" class="small ghost" onclick="del(${i})">Delete</button></td></tr>`;
+  }).join("");
+  document.getElementById("shipstatus").textContent = dirty ? "Unsaved changes" : "";
+}
+function upd(i, k, v) { rows[i][k] = v; dirty = true; document.getElementById("shipstatus").textContent = "Unsaved changes";
+  const tr = event.target.closest("tr"); if (!rows[i]._new) tr.className = "changed"; }
+function del(i) { if (!confirm(`Delete ${rows[i].group} ${rows[i].band}?`)) return; rows[i]._del = true; dirty = true; render(); }
+function addRow() {
+  const g = document.getElementById("gfilter").value;
+  const mine = rows.filter(r => !r._del && r.group === g);
+  const last = mine.sort((a, b) => +a.max_kg - +b.max_kg).pop();
+  rows.push({group: g, band: "", min_kg: last ? last.max_kg : "0", max_kg: "", options: "", _new: true});
+  dirty = true; render();
+}
+async function saveShip() {
+  const btn = document.getElementById("savebtn"); btn.disabled = true;
+  const payload = rows.filter(r => !r._del).map(({group, band, min_kg, max_kg, options}) => ({group, band, min_kg, max_kg, options}));
+  const res = await fetch("{{ url_for('rules_shipping_save') }}", {method: "POST", headers: {"Content-Type": "application/json"},
+                                                                 body: JSON.stringify({rows: payload})}).then(r => r.json());
+  btn.disabled = false;
+  const m = document.getElementById("shipmsgs");
+  m.innerHTML = (res.errors.length ? `<ul class="errs"><li>${res.errors.map(esc).join("</li><li>")}</li></ul>` : "") +
+                (res.warnings.length ? `<ul class="warns"><li>${res.warnings.map(esc).join("</li><li>")}</li></ul>` : "");
+  if (res.ok) { dirty = false; location.href = "{{ url_for('rules_view') }}?msg=" +
+                encodeURIComponent("Shipping saved" + (res.warnings.length ? " (with warnings, see below)" : "") + ". It applies from the next listings run.") + "#shipping"; }
+  else document.getElementById("shipstatus").textContent = "NOT saved - fix the errors";
+}
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+fillFilter(); render();
+</script>
+{% endblock %}

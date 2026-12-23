@@ -185,3 +185,15 @@ def products_by_skus(skus):
                     want[k] = None
     missing = [v for v in want.values() if v]
     return list(found.values()), missing
+
+
+def vendors():
+    """Every product vendor in Shopify."""
+    out, after = [], None
+    while True:
+        d = _gql_patient("""query($after: String) { productVendors(first: 100, after: $after) {
+            edges { node } pageInfo { hasNextPage endCursor } } }""", {"after": after})["productVendors"]
+        out += [e["node"] for e in d["edges"]]
+        if not d["pageInfo"]["hasNextPage"]:
+            return out
+        after = d["pageInfo"]["endCursor"]

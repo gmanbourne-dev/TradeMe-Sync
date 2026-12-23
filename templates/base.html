@@ -13,6 +13,7 @@
   <span class="env env-{{ cfg.TM_ENV if cfg else '' }}">{{ (cfg.TM_ENV|upper) if cfg else '' }}</span>
   <nav>
     <a href="{{ url_for('index') }}">Dashboard</a>
+    <a href="{{ url_for('rules_view') }}">Rules</a>
     <a href="{{ url_for('check') }}">Connection check</a>
   </nav>
 </header>

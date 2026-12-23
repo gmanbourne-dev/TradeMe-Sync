@@ -15,12 +15,14 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, url
 import config
 import db
 import jobs
+import rules_store
 import shopify_client as shop
 import trademe as tm
 from jobs import feedback, listings, order_sync
 
 app = Flask(__name__)
 db.init()
+rules_store.seed()        # rules live in DATA_DIR/rules; copied from the defaults once
 
 JOBS = {
     listings.NAME: {"title": "Shopify products → Trade Me listings", "func": listings.run,
@@ -133,6 +135,82 @@ def listing_as_new(product_id):
         db.listing_save(product_id=product_id, listing_id=None, end_time=None, req_hash=None,
                         status="closed", message="cleared: list as new")
     return redirect(url_for("index") + "#listings")
+
+
+# ---------------------------------------------------------------------- rules
+def _rules_page(config_text=None, config_errors=None, msg=None, err=None, sku=None):
+    try:
+        vendor_rows = rules_store.vendor_table(shop.vendors())
+        vendor_error = None
+    except Exception as e:  # noqa: BLE001 - show the page even if Shopify is down
+        vendor_rows, vendor_error = [], str(e)
+    cats = rules_store.read_categories()
+    found = None
+    if sku:
+        found = [r for r in cats if sku.strip().lower() in r["sku"].lower()][:25]
+    return render_template(
+        "rules.html",
+        config_text=config_text if config_text is not None else rules_store.read_text("tm_config.toml"),
+        config_errors=config_errors or [], shipping=rules_store.read_shipping(),
+        ship_warnings=rules_store.check_shipping(rules_store.read_shipping())[1],
+        vendor_rows=vendor_rows, vendor_error=vendor_error, cat_count=len(cats),
+        sku=sku or "", found=found, msg=msg or request.args.get("msg"), err=err or request.args.get("err"))
+
+
+@app.route("/rules")
+def rules_view():
+    return _rules_page(sku=request.args.get("sku"))
+
+
+@app.post("/rules/config")
+def rules_config_save():
+    text = request.form.get("text", "")
+    errs = rules_store.save_config(text)
+    if errs:
+        return _rules_page(config_text=text, config_errors=errs, err="Listing settings NOT saved - fix the errors below")
+    return redirect(url_for("rules_view", msg="Listing settings saved. They apply from the next listings run.")
+                    + "#settings")
+
+
+@app.post("/rules/shipping")
+def rules_shipping_save():
+    rows = (request.get_json(silent=True) or {}).get("rows", [])
+    errs, warns = rules_store.save_shipping(rows)
+    return jsonify({"ok": not errs, "errors": errs, "warnings": warns})
+
+
+@app.post("/rules/categories/set")
+def rules_category_set():
+    e = rules_store.set_category(request.form.get("sku", ""), request.form.get("category_id", ""),
+                                 request.form.get("category_name", "").strip())
+    sku = request.form.get("sku", "").strip()
+    return redirect(url_for("rules_view", sku=sku, **({"err": e} if e else {"msg": f"Category for {sku} saved."}))
+                    + "#categories")
+
+
+@app.post("/rules/categories/delete")
+def rules_category_delete():
+    sku = request.form.get("sku", "").strip()
+    rules_store.delete_category(sku)
+    return redirect(url_for("rules_view", msg=f"{sku} removed from categories.") + "#categories")
+
+
+@app.post("/rules/categories/upload")
+def rules_categories_upload():
+    f = request.files.get("file")
+    if not f:
+        return redirect(url_for("rules_view", err="Choose a CSV file first.") + "#categories")
+    errs, n = rules_store.upload_categories(f.read().decode("utf-8-sig", errors="replace"))
+    if errs:
+        return redirect(url_for("rules_view", err="Categories NOT replaced: " + "; ".join(errs)) + "#categories")
+    return redirect(url_for("rules_view", msg=f"Categories replaced: {n} SKUs.") + "#categories")
+
+
+@app.route("/rules/categories.csv")
+def rules_categories_download():
+    from flask import Response
+    return Response(rules_store.read_text("trademe_categories.csv"), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=trademe_categories.csv"})
 
 
 @app.route("/check")

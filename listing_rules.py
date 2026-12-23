@@ -3,7 +3,8 @@ Shopify product -> Trade Me listing request.
 
 Shopify is the source of truth: everything comes from the product, plus these
 rules: price markup and rounding, brand, plain-text description, Trade Me
-category, shipping by supplier group and weight band. Rules files live in rules/ in the image; a copy
+category, shipping by supplier group and weight band. The rules files live in
+DATA_DIR/rules (edited on the dashboard's Rules page, see rules_store.py). Rules files live in rules/ in the image; a copy
 in DATA_DIR/rules/ wins, so rules can be changed without a rebuild.
 
   tm_config.toml          listing rules
