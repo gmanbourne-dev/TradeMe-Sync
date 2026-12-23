@@ -31,3 +31,4 @@ button:disabled { background: #bbb; cursor: default; }
 button.small { padding: 3px 8px; font-size: 12px; }
 pre.log { background: #11151c; color: #d7dde8; padding: 14px; border-radius: 8px; overflow: auto; font-size: 12px; white-space: pre-wrap; }
 a { color: #2a5bd7; }
+.mode-check { background: #f0f0f0; color: #555; }

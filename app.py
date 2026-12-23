@@ -18,7 +18,7 @@ import jobs
 import rules_store
 import shopify_client as shop
 import trademe as tm
-from jobs import feedback, listings, order_sync
+from jobs import feedback, listings, order_sync, rules_check
 
 app = Flask(__name__)
 db.init()
@@ -29,6 +29,8 @@ JOBS = {
                     "mode": lambda: config.LISTING_MODE, "every": config.LISTING_MINUTES},
     order_sync.NAME: {"title": "Trade Me sales → Shopify orders", "func": order_sync.run,
                       "mode": lambda: config.ORDER_SYNC_MODE, "every": config.ORDER_SYNC_MINUTES},
+    rules_check.NAME: {"title": "Check products against the rules (no Trade Me calls)", "func": rules_check.run,
+                       "mode": lambda: "check", "every": 0},
     feedback.NAME: {"title": "Reply to positive buyer feedback", "func": feedback.run,
                     "mode": lambda: config.FEEDBACK_MODE, "every": config.FEEDBACK_MINUTES},
 }

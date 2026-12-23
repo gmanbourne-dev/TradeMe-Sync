@@ -23,6 +23,10 @@
 
 <p class="toc"><a href="#vendors">Vendors → shipping groups</a><a href="#shipping">Shipping rates</a>
 <a href="#settings">Listing settings</a><a href="#categories">Categories</a></p>
+<p><form method="post" action="{{ url_for('run_now', name='rules_check') }}" style="display:inline">
+<button class="small">Check all products against these rules</button></form>
+<span class="muted small">Lists products with no shipping group, no band for their weight, no weight or no category
+(reads Shopify only, about 3 minutes; result on the dashboard).</span></p>
 <p class="muted">These are the only copies the app uses (stored in data/rules on ZimaOS). Changes apply from the
 next listings run. Each save is checked first, and the previous version is kept as a .bak file.</p>
 
