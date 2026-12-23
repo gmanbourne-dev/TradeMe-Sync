@@ -11,6 +11,7 @@ For each sold item in the window (ORDER_SOLD_FILTER):
   - dry mode: log the order only; live mode: create it
 """
 import re
+from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 
 import config
@@ -19,6 +20,7 @@ import shopify_client as shop
 import trademe as tm
 
 NAME = "order_sync"
+START_KEY = "order_start"   # sales before this (first run) are ignored
 SKU_IN_TEXT = re.compile(r"Testntools\s+(\S+)", re.I)
 CENT = Decimal("0.01")
 
@@ -122,13 +124,25 @@ def run(log):
     mode = config.ORDER_SYNC_MODE
     log.info(f"Trade Me {config.TM_ENV}, sold filter {config.ORDER_SOLD_FILTER}, mode {mode.upper()}, "
              f"payment methods {','.join(config.ORDER_PAYMENT_METHODS)}")
+    start = db.get_setting(START_KEY)
+    if not start:
+        start = db.now()
+        db.set_setting(START_KEY, start)
+        log.info(f"First run: only sales after {start} will be imported "
+                 "(earlier ones were handled before TradeMe Sync)")
+    start_ms = datetime.fromisoformat(start).timestamp() * 1000
     items = tm.sold_items(config.ORDER_SOLD_FILTER)
-    log.info(f"{len(items)} sold item(s) returned")
+    log.info(f"{len(items)} sold item(s) returned, importing sales after {start}")
     created = skipped = errors = seen = 0
+    before = 0
 
     for item in items:
         pid = item.get("PurchaseId")
         label = f"purchase {pid} / listing {item.get('ListingId')} '{item.get('Title')}'"
+        m = re.search(r"/Date\((\d+)", str(item.get("SoldDate") or ""))
+        if m and int(m.group(1)) < start_ms:
+            before += 1
+            continue
         prev = db.order_get(pid)
         if prev and prev["status"] in ("created", "skipped"):
             seen += 1
@@ -212,5 +226,7 @@ def run(log):
             log.error(f"{label}: Shopify refused: {e}")
             errors += 1
 
+    if before:
+        log.info(f"{before} sale(s) from before {start} ignored")
     return (f"{len(items)} sold, {created} created, {skipped} already in Shopify, "
             f"{errors} problem(s), {seen} done earlier" + ("" if mode == "live" else " [dry run]"))

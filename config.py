@@ -92,7 +92,9 @@ CLEANUP_MAX = int(os.environ.get("CLEANUP_MAX", "500"))
 # ------------------------------------------------------------------ General
 DATA_DIR = os.environ.get("DATA_DIR", "/app/data")
 RULES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rules")
-DB_PATH = os.path.join(DATA_DIR, "tm_sync.db")
+# One database per Trade Me environment, so sandbox listings, sales, feedback and
+# cached member details never mix with the live account's.
+DB_PATH = os.path.join(DATA_DIR, "tm_sync.db" if TM_ENV != "live" else "tm_sync_live.db")
 TIMEZONE = os.environ.get("TZ", "Pacific/Auckland")
 SCHEDULER_ENABLED = _bool("SCHEDULER_ENABLED", "true")
 BUILD_TIME = os.environ.get("BUILD_TIME", "")
