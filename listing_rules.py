@@ -404,8 +404,11 @@ def build(p, R):
         "Quantity": min(stock, MAX_QTY),        # Quantity makes it Buy Now only
         # One shipping charge per purchase only for light items: the courier limit is
         # 25 kg, so heavier items bought together may need separate parcels.
+        # "Shipping rate is per order": several of THIS listing bought at once pay one
+        # shipping charge (not the whole cart; that's combined shipping). Light items,
+        # plus groups whose supplier charges per order whatever the quantity (Bosch).
         "IsFlatShippingCharge": kg <= float(L.get("combine_shipping_max_kg", 5))
-                                and group not in set(L.get("no_combined_groups", [])),
+                                or group in set(L.get("no_combined_groups", [])),
         "IsBrandNew": True,
         "SendPaymentInstructions": True,
         "PaymentMethods": [PAYMENT_CODES[m] for m in config.LISTING_PAYMENT_METHODS],
@@ -422,10 +425,9 @@ def build(p, R):
         if tid:
             # Structured template: carrier, destinations, delivery times and combined
             # shipping all come from the template. Trade Me won't take a start price
-            # or the flat-charge flag alongside one (Buy Now + Quantity is enough).
+            # alongside one (Buy Now + Quantity is enough). Per order/per item stays.
             req["ShippingTemplateId"] = tid
             req.pop("StartPrice", None)
-            req.pop("IsFlatShippingCharge", None)
             tmpl = f"{tmpl} (template {tid})"
         else:
             req["ShippingOptions"] = [{"Type": SHIP_CUSTOM, "Price": price_, "Method": method}
