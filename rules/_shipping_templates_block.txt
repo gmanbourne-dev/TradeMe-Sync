@@ -11,7 +11,9 @@ use_on_listings = false   # true = listings use the templates (bands without one
 carrier = "Other"         # couriers vary, so "Other"
 handling_days = 1         # 1 business day or less
 order_cutoff = "14:00"    # orders before 2pm go out the same day
-max_kg = 25               # courier limit; heavier bands keep custom (freight) shipping
+max_kg = 25               # courier limit; heavier bands keep custom shipping...
+freight_templates = true  # ...except "Freight ..." bands: template "Other - To depot"
+freight_days = "2-4"      # To depot product: 1-2, 2-4 or 4-7 days
 name_prefix = "TMS"       # template names: "TMS Bosch A 0 to 0.5 kg"
 # Trade Me carrier product per option word. Empty = the fastest of that name:
 # Express 0-1 days, Standard 1-2 days, Rural 1-3 days (IDs from the job's log).
