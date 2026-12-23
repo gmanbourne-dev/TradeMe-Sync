@@ -18,10 +18,10 @@ untracked_stock  = 10                # quantity sent when Shopify isn't tracking
 # line. Trade Me formatting: **bold**, *italic*, "- " bullets. Leave empty for no note.
 truncated_note = "**Description shortened to fit Trade Me. Full specifications and details on our website.**"
 
-# Items over courier_max_kg go by freight to a depot. This line goes at the top of
-# their description. Leave empty for no note.
+# Optional line at the top of the description of items over courier_max_kg (freight).
+# Off: the To depot shipping option already tells buyers, and they choose it at checkout.
 courier_max_kg = 25
-freight_note = "**FREIGHT ITEM: shipping price is to your nearest freight depot for you to collect. Delivery to your door costs extra, so please contact us for a quote before buying.**"
+freight_note = ""
 
 # Buying more than one: one shipping charge in total ("no extra charge") only for
 # items up to this weight. Heavier items are charged shipping per item, because the

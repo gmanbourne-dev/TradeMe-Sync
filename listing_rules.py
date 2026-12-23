@@ -31,8 +31,6 @@ MAX_PHOTOS = 20
 PICKUP_DEMAND, PICKUP_FORBID = 2, 3
 SHIP_CUSTOM = 4
 DURATION_END_DATE = 0
-FREIGHT_NOTE = ("**FREIGHT ITEM: shipping price is to your nearest freight depot for you to collect. "
-                "Delivery to your door costs extra, so please contact us for a quote before buying.**")
 PAYMENT_CODES = {"BankDeposit": 1, "CreditCard": 2, "Cash": 4, "Ping": 32, "Afterpay": 64}
 
 
@@ -365,7 +363,7 @@ def build(p, R):
         return skip(f"SKU longer than {SKU_MAX} characters")
     body = html_to_text(p.get("descriptionHtml"))
     # Freight items (over the courier limit): say up front it goes to a depot.
-    fnote = str(L.get("freight_note", FREIGHT_NOTE)).strip()
+    fnote = str(L.get("freight_note", "")).strip()      # off unless set
     if fnote and not pickup_only and kg > float(L.get("courier_max_kg", 25)):
         body = fnote + "\n\n" + body
     desc, cut = fit_description(body, note=str(L.get("truncated_note", "")).strip())
