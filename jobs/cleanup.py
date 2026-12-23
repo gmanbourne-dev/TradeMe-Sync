@@ -45,14 +45,18 @@ def run(log):
         lid = i.get("ListingId")
         try:
             resp = tm.withdraw(lid, "No longer available")
-            if resp.get("Success"):
-                done += 1
-                log.info(f"  WITHDRAWN {lid} '{(i.get('Title') or '')[:70]}'")
-            else:
-                failed += 1
-                log.error(f"  {lid}: refused: {resp.get('Description')}")
+        except tm.QuotaReached as e:
+            log.warn(f"Stopped: {e}")
+            break
         except tm.TradeMeError as e:
             failed += 1
             log.error(f"  {lid}: {e}")
+            continue
+        if resp.get("Success"):
+            done += 1
+            log.info(f"  WITHDRAWN {lid} '{(i.get('Title') or '')[:70]}'")
+        else:
+            failed += 1
+            log.error(f"  {lid}: refused: {resp.get('Description')}")
     left = len(targets) - done - failed
     return f"{done} withdrawn, {failed} refused, {left} left for the next run, {len(items) - len(targets)} kept"

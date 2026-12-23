@@ -186,6 +186,7 @@ def run(log):
     global rules_cfg
     mode = config.LISTING_MODE
     rules_cfg = rules.Rules()
+    log.info(f"Trade Me calls in the last hour: {tm.calls_last_hour()} of {config.TM_CALLS_PER_HOUR}")
     log.info(f"Trade Me {config.TM_ENV}, mode {mode.upper()}, max {config.LISTING_MAX_WRITES} writes, "
              f"{config.LISTING_PAYMENT_METHODS} payment, "
              f"{rules_cfg.L.get('listing_days')} days closing {rules_cfg.L.get('end_time')}")
@@ -201,7 +202,22 @@ def run(log):
     n = {"listed": 0, "relisted": 0, "edited": 0, "withdrawn": 0, "valid": 0,
          "unchanged": 0, "skipped": 0, "no_stock": 0, "errors": 0, "waiting": 0}
 
+    state = {"quota": None}
+
+    def call(fn, *args, **kw):
+        """Run a Trade Me call; on quota, note it and return None (the run then winds down)."""
+        try:
+            return fn(*args, **kw)
+        except tm.QuotaReached as e:
+            if not state["quota"]:
+                state["quota"] = str(e)
+                log.warn(f"Stopping Trade Me changes for this run: {e}")
+            return None
+
     for p in products:
+        if state["quota"]:
+            n["waiting"] += 1
+            continue
         b = rules.build(p, rules_cfg)
         label = f"{b.pid} {b.sku or '(no SKU)'} '{b.title[:60]}'"
         for w in b.warnings:
@@ -217,7 +233,7 @@ def run(log):
                 log.info(f"{label}: SKIP {b.skip}")
             if live and mode == "live":
                 if budget.take():
-                    n["withdrawn"] += _withdraw(row, f"not listable: {b.skip}", "removed", log)
+                    n["withdrawn"] += call(_withdraw, row, f"not listable: {b.skip}", "removed", log) or 0
                 else:
                     n["waiting"] += 1
             continue
@@ -232,7 +248,10 @@ def run(log):
                 n["waiting"] += 1
                 continue
             req = rules.full_request(b, [], rules.end_time_utc(rules_cfg.L))
-            resp = tm.validate_listing(req)
+            resp = call(tm.validate_listing, req)
+            if resp is None:
+                n["waiting"] += 1
+                continue
             if resp.get("Success"):
                 n["valid"] += 1
                 log.info(f"{label}: VALID ${b.price:.2f} x{b.qty}, cat {req['Category']}, "
@@ -251,7 +270,7 @@ def run(log):
         if b.qty <= 0:
             if live:
                 if budget.take():
-                    n["withdrawn"] += _withdraw(row, "stock 0", "out_of_stock", log, b)
+                    n["withdrawn"] += call(_withdraw, row, "stock 0", "out_of_stock", log, b) or 0
                 else:
                     n["waiting"] += 1
             else:
@@ -276,6 +295,12 @@ def run(log):
                 n["relisted"] += _publish(b, row, log, relist=True)
             else:
                 n["listed"] += _publish(b, row, log, relist=False)
+        except tm.QuotaReached as e:
+            if not state["quota"]:
+                state["quota"] = str(e)
+                log.warn(f"Stopping Trade Me changes for this run: {e}")
+            n["waiting"] += 1
+            continue
         except (tm.TradeMeError, requests.RequestException, ValueError) as e:
             n["errors"] += 1
             # A live listing stays "live" (only the message changes) so it is never relisted twice.
@@ -293,16 +318,17 @@ def run(log):
                      "That looks like a selection or Shopify problem, so none were withdrawn.")
         else:
             for r in gone:
-                if not budget.take():
+                if state["quota"] or not budget.take():
                     n["waiting"] += 1
                     continue
                 log.info(f"{r['product_id']} '{(r['title'] or '')[:60]}': no longer selected")
-                n["withdrawn"] += _withdraw(r, "no longer selected", "removed", log)
+                n["withdrawn"] += call(_withdraw, r, "no longer selected", "removed", log) or 0
 
     for reason, count in sorted(rule_skips.items(), key=lambda kv: -kv[1]):
         log.info(f"{count} skipped by {reason}")
     if n["waiting"]:
-        log.info(f"{n['waiting']} waiting for the next run (write limit {config.LISTING_MAX_WRITES})")
+        why = "Trade Me hourly quota" if state["quota"] else f"write limit {config.LISTING_MAX_WRITES}"
+        log.info(f"{n['waiting']} waiting for the next run ({why})")
     if mode != "live":
         return (f"{len(products)} products: {n['valid']} valid, {n['errors']} refused, "
                 f"{n['skipped']} skipped, {n['no_stock']} no stock, {n['waiting']} not checked yet [dry run]")

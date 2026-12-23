@@ -84,6 +84,10 @@ LISTING_PAYMENT_METHODS = _list("LISTING_PAYMENT_METHODS", "Ping" if TM_ENV == "
 LISTING_PHOTO_WIDTH = int(os.environ.get("LISTING_PHOTO_WIDTH", "1600"))
 LISTING_WITHDRAW_REASON = os.environ.get("LISTING_WITHDRAW_REASON", "Out of stock")
 
+# Trade Me allows about 1,000 API calls per hour per account. All jobs share this
+# budget; when it's used up, runs stop and carry on next run.
+TM_CALLS_PER_HOUR = int(os.environ.get("TM_CALLS_PER_HOUR", "900"))
+
 # ------------------------------------------------------------- Job: cleanup
 # One-off, manual only: withdraw current listings TradeMe Sync didn't create.
 CLEANUP_MODE = os.environ.get("CLEANUP_MODE", "dry").strip().lower()

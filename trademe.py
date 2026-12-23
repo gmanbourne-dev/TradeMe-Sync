@@ -5,7 +5,10 @@ Auth is OAuth 1.0a with PLAINTEXT signatures over HTTPS, using the token
 generated for our own account (no browser sign-in flow needed).
 """
 import base64
+import threading
 import time
+from collections import deque
+from datetime import datetime, timedelta
 
 import requests
 
@@ -23,6 +26,43 @@ class TradeMeError(Exception):
     pass
 
 
+class QuotaReached(TradeMeError):
+    """Trade Me's hourly call quota (about 1,000/hour) is used up: stop, carry on next run."""
+
+
+# ---- hourly call budget, shared by every job (one app process) -------------
+_calls = deque()                 # times of calls in the last hour
+_blocked_until = 0.0             # after a 429: no calls until this time
+_lock = threading.Lock()
+
+
+def calls_last_hour():
+    with _lock:
+        cutoff = time.time() - 3600
+        while _calls and _calls[0] < cutoff:
+            _calls.popleft()
+        return len(_calls)
+
+
+def _take_call():
+    global _blocked_until
+    now = time.time()
+    if now < _blocked_until:
+        raise QuotaReached("Trade Me hourly quota reached, waiting until "
+                           f"{datetime.fromtimestamp(_blocked_until):%H:%M}")
+    if calls_last_hour() >= config.TM_CALLS_PER_HOUR:
+        raise QuotaReached(f"our own limit of {config.TM_CALLS_PER_HOUR} Trade Me calls/hour reached")
+    with _lock:
+        _calls.append(now)
+
+
+def _blocked_after_429():
+    """Trade Me's quota is per clock hour: block until just after the next hour."""
+    global _blocked_until
+    nxt = (datetime.now().replace(minute=0, second=0, microsecond=0) + timedelta(hours=1, minutes=1))
+    _blocked_until = nxt.timestamp()
+
+
 def _auth_header():
     if not all([config.TM_CONSUMER_KEY, config.TM_CONSUMER_SECRET, config.TM_TOKEN, config.TM_TOKEN_SECRET]):
         raise TradeMeError("Trade Me keys missing from .env (TM_CONSUMER_KEY, TM_CONSUMER_SECRET, TM_TOKEN, TM_TOKEN_SECRET)")
@@ -34,13 +74,13 @@ def _auth_header():
 
 def _request(method, path, params=None, body=None, timeout=30):
     url = f"{config.TM_API}/{path}"
-    for attempt in (1, 2):
-        r = requests.request(method, url, params=params, json=body, timeout=timeout,
-                             headers={"Authorization": _auth_header(), "Accept": "application/json"})
-        if r.status_code == 429 and attempt == 1:      # rate limited: wait once, then retry
-            time.sleep(min(int(r.headers.get("Retry-After") or 30), 120))
-            continue
-        break
+    _take_call()
+    r = requests.request(method, url, params=params, json=body, timeout=timeout,
+                         headers={"Authorization": _auth_header(), "Accept": "application/json"})
+    if r.status_code == 429:
+        _blocked_after_429()
+        raise QuotaReached(f"Trade Me refused {method} {path}: hourly call quota used up "
+                           f"(no Trade Me calls until {datetime.fromtimestamp(_blocked_until):%H:%M})")
     if r.status_code >= 400:
         raise TradeMeError(f"{method} {path} -> HTTP {r.status_code}: {r.text[:400]}")
     return r.json() if r.content else {}
