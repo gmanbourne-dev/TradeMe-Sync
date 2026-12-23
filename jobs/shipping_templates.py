@@ -1,0 +1,240 @@
+"""
+Shipping bands (Rules page) -> Trade Me structured Shipping Templates.
+
+Trade Me search favours listings that use Shipping Templates (carrier, destination
+and expected delivery time shown in search results). This job keeps one template
+per supplier group and weight band, built from the shipping table, so the
+dashboard stays the one place rates are edited.
+
+  - courier bands only (up to [shipping_templates] max_kg, default 25 kg);
+    heavier and pick-up-only bands keep the custom free-text shipping
+  - every option uses the carrier set in tm_config.toml (default "Other")
+  - "Express Auckland $9.90" -> product "Express ...", destination Auckland
+  - Trade Me needs a Nationwide option: when a product (Express/Standard/Rural)
+    has none, its South Island option (the dearest) becomes Nationwide
+  - bands up to combine_shipping_max_kg get a free combined-shipping option
+
+dry  = read Trade Me's carriers, products, regions and our existing templates,
+       and log the templates that would be created or updated. Nothing changes.
+live = create / update the templates and remember their IDs (per database, so
+       sandbox and live keep their own).
+"""
+import hashlib
+import json
+import re
+
+import db
+import listing_rules as rules
+import trademe as tm
+
+NAME = "shipping_templates"
+KEY = "shiptmpl:"            # settings key prefix: band template_name -> {"id", "hash"}
+DEFAULTS = {"mode": "dry", "use_on_listings": False, "carrier": "Other", "handling_days": 1,
+            "order_cutoff": "14:00", "max_kg": 25, "name_prefix": "TMS"}
+DESTS = ("Nationwide", "Auckland", "North Island", "South Island")
+
+
+def settings(cfg=None):
+    cfg = cfg if cfg is not None else rules.load_config()
+    return {**DEFAULTS, **cfg.get("shipping_templates", {})}
+
+
+def mode():
+    try:
+        return str(settings()["mode"]).lower()
+    except Exception:          # noqa: BLE001 - a broken rules file shows up in the run itself
+        return "dry"
+
+
+def ids():
+    """band template_name -> Trade Me ShippingTemplateId (templates already created)."""
+    out = {}
+    with db.conn() as c:
+        for r in c.execute("SELECT key, value FROM settings WHERE key LIKE ?", (KEY + "%",)):
+            try:
+                out[r["key"][len(KEY):]] = int(json.loads(r["value"])["id"])
+            except (ValueError, KeyError, TypeError):
+                pass
+    return out
+
+
+def _clean_name(s):
+    return re.sub(r"\s+", " ", re.sub(r"[^A-Za-z0-9 .]", " ", s)).strip()[:50]
+
+
+def _timespan(days, sample):
+    """Format a handling time the way Trade Me writes its own TimeSpans."""
+    if isinstance(sample, str) and sample.startswith("P"):
+        return f"P{days}D"
+    return f"{days}.00:00:00" if days else "00:00:00"
+
+
+def _list(x):
+    """Trade Me collections come back as a bare list or wrapped in an object."""
+    if isinstance(x, list):
+        return x
+    if isinstance(x, dict):
+        for v in x.values():
+            if isinstance(v, list):
+                return v
+    return []
+
+
+def _lookup(log):
+    """Carrier products and regions from Trade Me (3 calls)."""
+    S = settings()
+    carriers = _list(tm.get("Shipping/Carriers.json"))
+    log.info("Carriers: " + ", ".join(f"{c.get('Name')} ({c.get('CarrierId', c.get('Id'))})" for c in carriers))
+    carrier = next((c for c in carriers if str(c.get("Name", "")).lower() == str(S["carrier"]).lower()), None)
+    if not carrier:
+        raise tm.TradeMeError(f"carrier '{S['carrier']}' not in Trade Me's list (set [shipping_templates] carrier)")
+    cid = carrier.get("CarrierId", carrier.get("Id"))
+    products = _list(tm.get(f"Shipping/Carriers/{cid}/Products.json"))
+    for p in products:
+        log.info(f"  product {p.get('CarrierProductId')}: {p.get('Name')} | delivery "
+                 f"{p.get('MinimumDeliveryTime')} to {p.get('MaximumDeliveryTime')} | rural {p.get('IsRural')} "
+                 f"| combined {p.get('IsCombined')}")
+    regions = _list(tm.get("Shipping/Regions.json"))
+    log.info("Regions: " + ", ".join(f"{r.get('Name')} ({r.get('RegionId')})" for r in regions))
+    return products, {str(r.get("Name", "")).lower(): r["RegionId"] for r in regions}
+
+
+def _product(products, word):
+    """Carrier product whose name starts with Express / Standard / Rural."""
+    w = word.lower()
+    for p in products:
+        if p.get("IsCombined"):
+            continue
+        if str(p.get("Name", "")).lower().startswith(w) and bool(p.get("IsRural")) == (w == "rural"):
+            return p
+    for p in products:                       # looser: name match only
+        if not p.get("IsCombined") and str(p.get("Name", "")).lower().startswith(w):
+            return p
+    return None
+
+
+def build_all(R, products, regions):
+    """[(band_name, request, notes)] and [(band_name, problem)]"""
+    S = settings(R.cfg)
+    combine_max = float(R.L.get("combine_shipping_max_kg", 5))
+    combined = next((p for p in products if p.get("IsCombined")), None)
+    sample = next((p.get("MaximumDeliveryTime") for p in products if p.get("MaximumDeliveryTime")), None)
+    out, bad = [], []
+    for group, bands in sorted(R.templates.items()):
+        for lo, hi, band_name, pickup, options in bands:
+            if pickup or hi > float(S["max_kg"]):
+                continue                     # freight / pick up: custom shipping stays
+            notes, opts, by_type = [], [], {}
+            problem = None
+            for method, price in options:
+                word, _, dest = method.partition(" ")
+                dest = dest.strip()
+                if dest not in DESTS:
+                    problem = f"'{method}': destination must be one of {', '.join(DESTS)}"
+                    break
+                prod = _product(products, word)
+                if not prod:
+                    problem = f"'{method}': no '{word}' product for carrier {S['carrier']}"
+                    break
+                by_type.setdefault(word, []).append([dest, price, prod])
+            if problem:
+                bad.append((band_name, problem))
+                continue
+            for word, rows in by_type.items():
+                if not any(d == "Nationwide" for d, _, _ in rows):
+                    pick = next((r for r in rows if r[0] == "South Island"), None) or max(rows, key=lambda r: r[1])
+                    notes.append(f"{word} {pick[0]} ${pick[1]:.2f} sent as {word} Nationwide "
+                                 "(Trade Me needs a Nationwide option)")
+                    pick[0] = "Nationwide"
+                for dest, price, prod in rows:
+                    o = {"Cost": price, "CarrierProductId": prod["CarrierProductId"]}
+                    if dest != "Nationwide":
+                        rid = regions.get(dest.lower())
+                        if rid is None:
+                            problem = f"region '{dest}' not in Trade Me's region list"
+                            break
+                        o["ShipToRegions"] = [rid]
+                    opts.append(o)
+            if problem:
+                bad.append((band_name, problem))
+                continue
+            if hi <= combine_max:
+                if combined:
+                    opts.append({"Cost": 0, "CarrierProductId": combined["CarrierProductId"]})
+                    notes.append("combined shipping free")
+                else:
+                    notes.append("no combined-shipping product for this carrier")
+            if len(opts) > 10:
+                bad.append((band_name, f"{len(opts)} options (Trade Me allows 10)"))
+                continue
+            req = {"Name": _clean_name(f"{S['name_prefix']} {band_name.replace(' - ', ' to ')}"),
+                   "HandlingTime": _timespan(int(S["handling_days"]), sample),
+                   "HandlingTimeCutOff": str(S["order_cutoff"]),
+                   "ShippingOptions": opts}
+            out.append((band_name, req, notes))
+    return out, bad
+
+
+def _describe(req, products, regions):
+    pname = {p["CarrierProductId"]: p.get("Name") for p in products}
+    rname = {v: k.title() for k, v in regions.items()}
+    parts = []
+    for o in req["ShippingOptions"]:
+        dest = ", ".join(rname.get(r, str(r)) for r in o.get("ShipToRegions", [])) or "Nationwide"
+        parts.append(f"{pname.get(o['CarrierProductId'])} {dest} ${o['Cost']:.2f}")
+    return "; ".join(parts)
+
+
+def run(log, live=None):
+    live = (mode() == "live") if live is None else live
+    R = rules.Rules()
+    products, regions = _lookup(log)
+
+    mine = _list(tm.get("Shipping/Templates.json"))
+    existing = {t.get("ShippingTemplateId"): t for t in mine}
+    log.info(f"{len(mine)} shipping template(s) already on the account: "
+             + "; ".join(f"{t.get('Name')} ({t.get('ShippingTemplateId')})" for t in mine[:40]))
+    if mine:                                # show one in full: confirms field formats
+        log.info("Example template: " + json.dumps(tm.get(f"Shipping/Templates/{mine[0]['ShippingTemplateId']}.json"))[:1500])
+
+    wanted, bad = build_all(R, products, regions)
+    for name, why in bad:
+        log.warn(f"{name}: not turned into a template, keeps custom shipping ({why})")
+
+    created = updated = same = 0
+    for band, req, notes in wanted:
+        h = hashlib.sha1(json.dumps(req, sort_keys=True).encode()).hexdigest()[:16]
+        saved = json.loads(db.get_setting(KEY + band, "null") or "null")
+        tid = saved["id"] if saved and saved.get("id") in existing else None
+        desc = _describe(req, products, regions) + (f"  [{'; '.join(notes)}]" if notes else "")
+        if tid and saved.get("hash") == h:
+            same += 1
+            continue
+        action = "update" if tid else "create"
+        if not live:
+            log.info(f"would {action}: {req['Name']} = {desc}")
+            created += action == "create"
+            updated += action == "update"
+            continue
+        try:
+            if tid:
+                r = tm.put(f"Shipping/Templates/{tid}.json", {**req, "ShippingTemplateId": tid})
+            else:
+                r = tm.post("Shipping/Templates.json", req)
+                tid = r.get("ShippingTemplateId")
+        except tm.QuotaReached:
+            raise
+        except tm.TradeMeError as e:
+            log.error(f"{req['Name']}: {e}")
+            continue
+        if not r.get("Success") or not tid:
+            log.error(f"{req['Name']}: Trade Me refused the template: {json.dumps(r)[:400]}")
+            continue
+        db.set_setting(KEY + band, json.dumps({"id": tid, "hash": h, "name": req["Name"]}))
+        log.info(f"{action}d {req['Name']} (template {tid}) = {desc}")
+        created += action == "create"
+        updated += action == "update"
+
+    verb = "" if live else "would be "
+    return (f"{len(wanted)} courier bands: {created} {verb}created, {updated} {verb}updated, {same} unchanged; "
+            f"{len(bad)} band(s) kept on custom shipping")

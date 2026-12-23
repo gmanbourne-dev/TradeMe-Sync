@@ -94,6 +94,10 @@ def post(path, body):
     return _request("POST", path, body=body)
 
 
+def put(path, body):
+    return _request("PUT", path, body=body)
+
+
 # --------------------------------------------------------------------- calls
 def me():
     """Our own member summary (MemberId, Nickname, ...)."""

@@ -91,6 +91,12 @@ class Rules:
         self.templates = load_templates()
         self.categories = load_categories()
         self.L = self.cfg.get("listing", {})
+        # Trade Me Shipping Templates made by the shipping_templates job, used on
+        # listings once [shipping_templates] use_on_listings = true.
+        self.ship_tmpl = {}
+        if self.cfg.get("shipping_templates", {}).get("use_on_listings"):
+            from jobs import shipping_templates   # here: that module imports this one
+            self.ship_tmpl = shipping_templates.ids()
 
 
 # ------------------------------------------------------------ HTML -> text
@@ -377,8 +383,18 @@ def build(p, R):
         req["Pickup"] = PICKUP_DEMAND
     else:
         req["Pickup"] = PICKUP_FORBID
-        req["ShippingOptions"] = [{"Type": SHIP_CUSTOM, "Price": price_, "Method": method}
-                                  for method, price_ in options[:10]]
+        tid = R.ship_tmpl.get(tmpl)
+        if tid:
+            # Structured template: carrier, destinations, delivery times and combined
+            # shipping all come from the template. Trade Me won't take a start price
+            # or the flat-charge flag alongside one (Buy Now + Quantity is enough).
+            req["ShippingTemplateId"] = tid
+            req.pop("StartPrice", None)
+            req.pop("IsFlatShippingCharge", None)
+            tmpl = f"{tmpl} (template {tid})"
+        else:
+            req["ShippingOptions"] = [{"Type": SHIP_CUSTOM, "Price": price_, "Method": method}
+                                      for method, price_ in options[:10]]
     spec = {k: val for k, val in (("Brand", brand), ("GTIN", gtin)) if val}
     if spec:
         req["ProductSpecification"] = spec

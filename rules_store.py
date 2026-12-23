@@ -35,6 +35,16 @@ def seed():
         if not os.path.exists(path(name)):
             shutil.copyfile(os.path.join(config.RULES_DIR, name), path(name))
             copied.append(name)
+    # Settings sections added in later versions go into the existing copy too,
+    # so the Rules page shows every setting.
+    cfg = path("tm_config.toml")
+    with open(cfg, encoding="utf-8-sig") as f:
+        text = f.read()
+    if "[shipping_templates]" not in text:
+        with open(os.path.join(config.RULES_DIR, "_shipping_templates_block.txt"), encoding="utf-8") as f:
+            block = f.read()
+        _write("tm_config.toml", text.rstrip("\n") + "\n" + block)
+        copied.append("tm_config.toml [shipping_templates]")
     return copied
 
 
@@ -73,6 +83,16 @@ def check_config(text):
     for c in cfg.get("rules", {}).get("exclude_collections", []):
         if not str(c).isdigit():
             errs.append(f"[rules] exclude_collections: '{c}' isn't a collection ID number")
+    T = cfg.get("shipping_templates", {})
+    if str(T.get("mode", "dry")).lower() not in ("dry", "live"):
+        errs.append('[shipping_templates] mode must be "dry" or "live"')
+    if "use_on_listings" in T and not isinstance(T["use_on_listings"], bool):
+        errs.append("[shipping_templates] use_on_listings must be true or false")
+    if "order_cutoff" in T and not re.fullmatch(r"\d{2}:\d{2}", str(T["order_cutoff"])):
+        errs.append('[shipping_templates] order_cutoff must look like "14:00"')
+    for key in ("handling_days", "max_kg"):
+        if key in T and not isinstance(T[key], (int, float)):
+            errs.append(f"[shipping_templates] {key} must be a number")
     groups = {r["group"] for r in read_shipping()}
     for vendor, g in cfg.get("shipping", {}).get("vendor_group", {}).items():
         if g not in groups:

@@ -85,6 +85,22 @@ max_price = 0
 "THK - HK"                = "Testntools"
 "ZJ Tools Manufacturing - CN" = "Testntools"
 
+
+# ----------------------------------------------------------------------------
+# Trade Me Shipping Templates (structured shipping: carrier, destination,
+# expected delivery time). Trade Me search favours listings that use them.
+# The "Shipping bands -> Trade Me shipping templates" job makes one template per
+# group + weight band (courier bands up to max_kg) from the shipping table.
+# ----------------------------------------------------------------------------
+[shipping_templates]
+mode = "dry"              # dry = only show what it would create; live = create/update on Trade Me
+use_on_listings = false   # true = listings use the templates (bands without one keep custom shipping)
+carrier = "Other"         # couriers vary, so "Other"
+handling_days = 1         # 1 business day or less
+order_cutoff = "14:00"    # orders before 2pm go out the same day
+max_kg = 25               # courier limit; heavier bands keep custom (freight) shipping
+name_prefix = "TMS"       # template names: "TMS Bosch A 0 to 0.5 kg"
+
 # ----------------------------------------------------------------------------
 # Brand: custom.brand metafield if set; otherwise the title's first word.
 # ----------------------------------------------------------------------------
