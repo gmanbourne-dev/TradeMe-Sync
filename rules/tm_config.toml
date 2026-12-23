@@ -27,6 +27,9 @@ freight_note = ""
 # items up to this weight. Heavier items are charged shipping per item, because the
 # courier limit is 25 kg (2 x 15 kg won't go in one parcel).
 combine_shipping_max_kg = 5
+# Groups that never combine shipping: every item pays its own shipping. For a
+# supplier who ships direct for a flat fee per order (Bosch test from 24 Dec 2026).
+no_combined_groups = ["Bosch"]
 
 # Trade Me price = Shopify price + markup, then rounded.
 price_markup_percent = 8

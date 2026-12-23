@@ -109,6 +109,11 @@ def check_config(text):
         if key in T and not isinstance(T[key], (int, float)):
             errs.append(f"[shipping_templates] {key} must be a number")
     groups = {r["group"] for r in read_shipping()}
+    ncg = cfg.get("listing", {}).get("no_combined_groups", [])
+    if not isinstance(ncg, list):
+        errs.append('no_combined_groups must be a list, e.g. ["Bosch"]')
+    else:
+        errs += [f"no_combined_groups: '{g}' is not a shipping group" for g in ncg if g not in groups]
     for vendor, g in cfg.get("shipping", {}).get("vendor_group", {}).items():
         if g not in groups:
             errs.append(f"[shipping.vendor_group] '{vendor}' -> '{g}': no shipping group called '{g}'")

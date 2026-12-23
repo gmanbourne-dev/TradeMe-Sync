@@ -404,7 +404,8 @@ def build(p, R):
         "Quantity": min(stock, MAX_QTY),        # Quantity makes it Buy Now only
         # One shipping charge per purchase only for light items: the courier limit is
         # 25 kg, so heavier items bought together may need separate parcels.
-        "IsFlatShippingCharge": kg <= float(L.get("combine_shipping_max_kg", 5)),
+        "IsFlatShippingCharge": kg <= float(L.get("combine_shipping_max_kg", 5))
+                                and group not in set(L.get("no_combined_groups", [])),
         "IsBrandNew": True,
         "SendPaymentInstructions": True,
         "PaymentMethods": [PAYMENT_CODES[m] for m in config.LISTING_PAYMENT_METHODS],

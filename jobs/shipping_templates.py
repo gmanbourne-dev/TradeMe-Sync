@@ -141,6 +141,10 @@ def build_all(R, products, regions):
     """[(band_name, request, notes)] and [(band_name, problem)]"""
     S = settings(R.cfg)
     combine_max = float(R.L.get("combine_shipping_max_kg", 5))
+    # Groups that never get a combined-shipping option: each item pays its own shipping
+    # (e.g. Bosch ships direct for a flat fee per order, so it must not ride free on
+    # another supplier's shipping in a mixed cart).
+    no_combined = set(R.L.get("no_combined_groups", []))
     combined = next((p for p in products if p.get("IsCombined")), None)
     sample = next((p.get("MaximumDeliveryTime") for p in products if p.get("MaximumDeliveryTime")), None)
     out, bad = [], []
@@ -149,7 +153,8 @@ def build_all(R, products, regions):
             if pickup:
                 continue                     # pick up only: no shipping template
             freight = bool(options) and all(m.split(" ")[0].lower() == "freight" for m, _ in options)
-            if hi > float(S["max_kg"]) and not (freight and S["freight_templates"]):
+            flat = group in no_combined          # e.g. supplier ships every item for one flat fee
+            if hi > float(S["max_kg"]) and not flat and not (freight and S["freight_templates"]):
                 continue                     # heavy but not freight options: custom shipping stays
             notes, opts, by_type = [], [], {}
             problem = None
@@ -185,7 +190,7 @@ def build_all(R, products, regions):
             if problem:
                 bad.append((band_name, problem))
                 continue
-            if hi <= combine_max:
+            if hi <= combine_max and not flat:
                 if combined:
                     opts.append({"Cost": 0, "CarrierProductId": combined["CarrierProductId"]})
                     notes.append("combined shipping free")
