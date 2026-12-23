@@ -25,6 +25,7 @@ import re
 
 import db
 import listing_rules as rules
+import shopify_client as shop
 import trademe as tm
 
 NAME = "shipping_templates"
@@ -251,6 +252,41 @@ def run(log, live=None):
         created += action == "create"
         updated += action == "update"
 
+    _test_listings(log, R)
+
     verb = "" if live else "would be "
     return (f"{len(wanted)} courier bands: {created} {verb}created, {updated} {verb}updated, {same} unchanged; "
             f"{len(bad)} band(s) kept on custom shipping")
+
+
+def _test_listings(log, R, n=3):
+    """Ask Trade Me to validate a few of our live listings as they'd be sent with
+    a template (Selling/Validate: nothing is changed). Shows whether switching
+    use_on_listings on is safe before any listing is touched."""
+    have = ids()
+    if not have:
+        return
+    rows = [r for r in db.listings_with_status("live") if r["shipping"] and
+            r["shipping"].split(" (template")[0] in have][:n]
+    if not rows:
+        log.info("Listing test skipped: no live listings in a band with a template yet")
+        return
+    R.ship_tmpl = have
+    ok = 0
+    for p in shop.products_by_ids([r["product_id"] for r in rows]):
+        b = rules.build(p, R)
+        if b.skip:
+            log.info(f"Listing test: {b.sku} skipped ({b.skip})")
+            continue
+        row = next(r for r in rows if r["product_id"] == str(p["legacyResourceId"]))
+        req = rules.full_request(b, json.loads(row["photo_ids"] or "[]"), rules.end_time_utc(R.L))
+        resp = tm.validate_listing(req)
+        if resp.get("Success"):
+            ok += 1
+            log.info(f"Listing test: {b.sku} VALID with {b.shipping}")
+        else:
+            log.error(f"Listing test: {b.sku} with {b.shipping}: Trade Me would refuse: "
+                      f"{resp.get('Description') or json.dumps(resp)[:400]}")
+            log.info("  request: " + json.dumps(req)[:1500])
+    log.info(f"Listing test: {ok} of {len(rows)} listings valid with templates "
+             "(validate only, nothing changed)")
