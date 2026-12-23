@@ -99,18 +99,31 @@ def _lookup(log):
     return products, {str(r.get("Name", "")).lower(): r["RegionId"] for r in regions}
 
 
-def _product(products, word):
-    """Carrier product whose name starts with Express / Standard / Rural."""
+def _days(ts):
+    """ISO duration like P2D / PT0S / PT12H -> days (float)."""
+    m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:\d+S)?)?", str(ts or ""))
+    if not m:
+        return 99.0
+    d, h, mi = (int(x or 0) for x in m.groups())
+    return d + h / 24 + mi / 1440
+
+
+def _product(products, word, chosen=None):
+    """Carrier product for Express / Standard / Rural: a fixed ID from
+    [shipping_templates] products if set, otherwise the fastest product whose
+    name is exactly that word (Trade Me has several 'Rural' and 'Standard'
+    products with different delivery times)."""
+    pid = (chosen or {}).get(word)
+    if pid:
+        return next((p for p in products if p.get("CarrierProductId") == int(pid)), None)
     w = word.lower()
-    for p in products:
-        if p.get("IsCombined"):
-            continue
-        if str(p.get("Name", "")).lower().startswith(w) and bool(p.get("IsRural")) == (w == "rural"):
-            return p
-    for p in products:                       # looser: name match only
-        if not p.get("IsCombined") and str(p.get("Name", "")).lower().startswith(w):
-            return p
-    return None
+    cands = [p for p in products if not p.get("IsCombined")
+             and str(p.get("Name", "")).strip().lower() == w
+             and bool(p.get("IsRural")) == (w == "rural")]
+    if not cands:
+        cands = [p for p in products if not p.get("IsCombined") and str(p.get("Name", "")).lower().startswith(w)]
+    return min(cands, key=lambda p: (_days(p.get("MaximumDeliveryTime")), _days(p.get("MinimumDeliveryTime"))),
+               default=None)
 
 
 def build_all(R, products, regions):
@@ -132,7 +145,7 @@ def build_all(R, products, regions):
                 if dest not in DESTS:
                     problem = f"'{method}': destination must be one of {', '.join(DESTS)}"
                     break
-                prod = _product(products, word)
+                prod = _product(products, word, S.get("products"))
                 if not prod:
                     problem = f"'{method}': no '{word}' product for carrier {S['carrier']}"
                     break
@@ -176,7 +189,10 @@ def build_all(R, products, regions):
 
 
 def _describe(req, products, regions):
-    pname = {p["CarrierProductId"]: p.get("Name") for p in products}
+    pname = {p["CarrierProductId"]: (p.get("Name") if p.get("IsCombined") else
+                                     f"{p.get('Name')} ({_days(p.get('MinimumDeliveryTime')):g}-"
+                                     f"{_days(p.get('MaximumDeliveryTime')):g} days)")
+             for p in products}
     rname = {v: k.title() for k, v in regions.items()}
     parts = []
     for o in req["ShippingOptions"]:
@@ -192,7 +208,7 @@ def run(log, live=None):
 
     mine = _list(tm.get("Shipping/Templates.json"))
     existing = {t.get("ShippingTemplateId"): t for t in mine}
-    log.info(f"{len(mine)} shipping template(s) already on the account: "
+    log.info(f"{len(mine)} older shipping template(s) on the account (left alone): "
              + "; ".join(f"{t.get('Name')} ({t.get('ShippingTemplateId')})" for t in mine[:40]))
     if mine:                                # show one in full: confirms field formats
         log.info("Example template: " + json.dumps(tm.get(f"Shipping/Templates/{mine[0]['ShippingTemplateId']}.json"))[:1500])

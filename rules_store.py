@@ -90,6 +90,9 @@ def check_config(text):
         errs.append("[shipping_templates] use_on_listings must be true or false")
     if "order_cutoff" in T and not re.fullmatch(r"\d{2}:\d{2}", str(T["order_cutoff"])):
         errs.append('[shipping_templates] order_cutoff must look like "14:00"')
+    for word, pid in (T.get("products") or {}).items():
+        if not str(pid).isdigit():
+            errs.append(f"[shipping_templates] products: {word} = '{pid}' isn't a carrier product ID")
     for key in ("handling_days", "max_kg"):
         if key in T and not isinstance(T[key], (int, float)):
             errs.append(f"[shipping_templates] {key} must be a number")
