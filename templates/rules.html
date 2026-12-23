@@ -7,8 +7,11 @@
   .toc a { margin-right: 14px; }
   textarea.cfg { width: 100%; height: 560px; font: 12px/1.5 ui-monospace, Consolas, monospace; padding: 10px;
                  border: 1px solid #d5d9e0; border-radius: 6px; }
-  #ship input { width: 100%; border: 1px solid transparent; padding: 3px 4px; font: inherit; background: transparent; }
-  #ship input:focus { border-color: #2a5bd7; background: #fff; outline: none; }
+  #ship input, #ship textarea { width: 100%; border: 1px solid #d5d9e0; border-radius: 4px; padding: 4px 6px;
+                                 font: inherit; background: #fff; }
+  #ship textarea { resize: vertical; min-height: 30px; line-height: 1.4; field-sizing: content; }
+  #ship input:hover, #ship textarea:hover { border-color: #9aa3b2; }
+  #ship input:focus, #ship textarea:focus { border-color: #2a5bd7; outline: none; box-shadow: 0 0 0 2px #dbe5fb; }
   #ship tr.changed td { background: #fff8e1; } #ship tr.new td { background: #e8f5e9; }
   #ship td.n { width: 80px; } #ship td.b { width: 60px; } #ship td.g { width: 170px; }
   .bar { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
@@ -46,7 +49,8 @@ next listings run. Each save is checked first, and the previous version is kept 
 
 <section id="shipping">
   <h2>Shipping rates</h2>
-  <p class="muted small">One row per group and weight band (a band covers weights above the previous band's max, up to
+  <p class="muted small"><b>To change a rate, click in any box and type, then press Save shipping.</b>
+  Changed rows turn yellow, new rows green, and nothing is saved until you press Save.<br>One row per group and weight band (a band covers weights above the previous band's max, up to
   and including its own max). Options: <code>Method $price; Method $price</code>, or <code>Pick up only $0.00</code>.</p>
   <div class="bar">
     <label>Group <select id="gfilter" onchange="render()"><option value="">All groups</option></select></label>
@@ -127,7 +131,7 @@ function render() {
       <td class="b"><input value="${esc(r.band)}" oninput="upd(${i},'band',this.value)"></td>
       <td class="n"><input value="${esc(r.min_kg)}" oninput="upd(${i},'min_kg',this.value)"></td>
       <td class="n"><input value="${esc(r.max_kg)}" oninput="upd(${i},'max_kg',this.value)"></td>
-      <td><input value="${esc(r.options)}" oninput="upd(${i},'options',this.value)"></td>
+      <td><textarea rows="1" oninput="upd(${i},'options',this.value)">${esc(r.options)}</textarea></td>
       <td><button type="button" class="small ghost" onclick="del(${i})">Delete</button></td></tr>`;
   }).join("");
   document.getElementById("shipstatus").textContent = dirty ? "Unsaved changes" : "";
