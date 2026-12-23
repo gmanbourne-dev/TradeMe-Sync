@@ -45,6 +45,18 @@ def seed():
             block = f.read()
         _write("tm_config.toml", text.rstrip("\n") + "\n" + block)
         copied.append("tm_config.toml [shipping_templates]")
+    # scheduled_end (added 23 Dec): show it, set to false, under end_time.
+    with open(cfg, encoding="utf-8-sig") as f:
+        text = f.read()
+    if not re.search(r"(?m)^\s*scheduled_end\s*=", text):
+        line = ("# Trade Me charges $0.25 per listing and per relist for a scheduled end time.\n"
+                "# false = listings run listing_days from when they're listed (free), then relist;\n"
+                "# end_time is then not used.\n"
+                "scheduled_end    = false\n")
+        m = re.search(r"(?m)^end_time\s*=.*\n", text)
+        text = text[:m.end()] + line + text[m.end():] if m else text.rstrip("\n") + "\n" + line
+        _write("tm_config.toml", text)
+        copied.append("tm_config.toml scheduled_end")
     return copied
 
 
