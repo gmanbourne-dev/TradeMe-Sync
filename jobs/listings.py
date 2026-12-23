@@ -292,9 +292,11 @@ def run(log):
             if live:
                 n["edited"] += _edit(b, row, log)
             elif row and row["listing_id"]:
-                n["relisted"] += _publish(b, row, log, relist=True)
+                ok = _publish(b, row, log, relist=True)
+                n["relisted" if ok else "errors"] += 1
             else:
-                n["listed"] += _publish(b, row, log, relist=False)
+                ok = _publish(b, row, log, relist=False)
+                n["listed" if ok else "errors"] += 1
         except tm.QuotaReached as e:
             if not state["quota"]:
                 state["quota"] = str(e)

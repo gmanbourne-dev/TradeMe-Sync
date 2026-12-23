@@ -277,8 +277,27 @@ def end_time_utc(L, now=None):
 
 
 def photo_urls(p):
-    return [n["image"]["url"] for n in (p.get("media") or {}).get("nodes", [])
-            if n and n.get("image")][:MAX_PHOTOS]
+    urls = [n["image"]["url"] for n in (p.get("media") or {}).get("nodes", [])
+            if n and n.get("image")]
+    return list(dict.fromkeys(urls))[:MAX_PHOTOS]      # same photo once only
+
+
+WORD_MAX = 20     # Trade Me refuses titles/subtitles with a longer word
+
+
+def break_long_words(text, limit=WORD_MAX):
+    """Trade Me won't take a word over 20 characters in a title or subtitle.
+    Split such a word after a + / . - _ , (keeps it readable, e.g.
+    'GSB12V-35+ GDR12V-110'); failing that, at 20 characters."""
+    out = []
+    for w in text.split(" "):
+        while len(w) > limit:
+            cut = max(w.rfind(c, 0, limit) for c in "+/.-_,")
+            cut = cut + 1 if cut > 0 else limit
+            out.append(w[:cut])
+            w = w[cut:]
+        out.append(w)
+    return " ".join(x for x in out if x)
 
 
 def digest(obj):
@@ -349,11 +368,11 @@ def build(p, R):
     brand, _ = brand_for(p, R)
     gtin = next((x["value"] for x in (v.get("barcodes") or {}).get("nodes", [])), "")
 
-    title = p["title"].strip()
+    title = break_long_words(p["title"].strip())
     if len(title) > TITLE_MAX:
         b.warnings.append(f"title {len(title)} chars, shortened to {TITLE_MAX}")
         title = shorten(title, TITLE_MAX)
-    subtitle = (L.get("subtitle_prefix", "") + sku).strip() if sku else ""
+    subtitle = break_long_words((L.get("subtitle_prefix", "") + sku).strip()) if sku else ""
     if len(subtitle) > SUBTITLE_MAX:
         b.warnings.append("subtitle too long, shortened")
         subtitle = subtitle[:SUBTITLE_MAX]
@@ -434,5 +453,5 @@ def full_request(b, photo_ids, end_utc):
     else:
         req["Duration"] = getattr(b, "days", 2)      # plain 2-day listing: no fee
     if photo_ids:
-        req["PhotoIds"] = list(photo_ids)
+        req["PhotoIds"] = list(dict.fromkeys(photo_ids))   # Trade Me refuses a photo twice
     return req
