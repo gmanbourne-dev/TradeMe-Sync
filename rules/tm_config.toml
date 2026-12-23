@@ -11,6 +11,15 @@ listing_days     = 2                 # every listing runs this many days...
 end_time         = "21:00"           # ...and closes at this NZ time, then relists
 untracked_stock  = 10                # quantity sent when Shopify isn't tracking inventory
 
+# Descriptions over Trade Me's 2,048 characters are cut and end with "..." plus this
+# line. Trade Me formatting: **bold**, *italic*, "- " bullets. Leave empty for no note.
+truncated_note = "**Description shortened to fit Trade Me. Full specifications and details on our website.**"
+
+# Buying more than one: one shipping charge in total ("no extra charge") only for
+# items up to this weight. Heavier items are charged shipping per item, because the
+# courier limit is 25 kg (2 x 15 kg won't go in one parcel).
+combine_shipping_max_kg = 5
+
 # Trade Me price = Shopify price + markup, then rounded.
 price_markup_percent = 8
 # Rounding: "cents" (to the cent), "ten_cents", "dollar" (whole dollars),

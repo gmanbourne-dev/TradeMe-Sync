@@ -17,7 +17,7 @@ import db
 import jobs
 import shopify_client as shop
 import trademe as tm
-from jobs import cleanup, feedback, listings, order_sync
+from jobs import feedback, listings, order_sync
 
 app = Flask(__name__)
 db.init()
@@ -27,8 +27,6 @@ JOBS = {
                     "mode": lambda: config.LISTING_MODE, "every": config.LISTING_MINUTES},
     order_sync.NAME: {"title": "Trade Me sales → Shopify orders", "func": order_sync.run,
                       "mode": lambda: config.ORDER_SYNC_MODE, "every": config.ORDER_SYNC_MINUTES},
-    cleanup.NAME: {"title": "One-off: withdraw listings not made by TradeMe Sync", "func": cleanup.run,
-                   "mode": lambda: config.CLEANUP_MODE, "every": 0},
     feedback.NAME: {"title": "Reply to positive buyer feedback", "func": feedback.run,
                     "mode": lambda: config.FEEDBACK_MODE, "every": config.FEEDBACK_MINUTES},
 }
@@ -77,7 +75,7 @@ def index():
             "next": sj.next_run_time.isoformat() if sj and sj.next_run_time else None,
         })
     return render_template("index.html", cards=cards,
-                           runs=db.recent_runs(30), orders=db.recent_orders(50),
+                           runs=db.recent_runs(12), orders=db.recent_orders(50),
                            feedback=db.recent_feedback(50),
                            listings=db.recent_listings(200), listing_counts=db.listing_counts(),
                            feedback_start=db.get_setting(feedback.START_KEY),

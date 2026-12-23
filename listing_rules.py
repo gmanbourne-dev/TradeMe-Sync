@@ -131,20 +131,22 @@ def html_to_text(s):
     return t.strip()
 
 
-def fit_description(text, limit=DESC_MAX):
+def fit_description(text, limit=DESC_MAX, note=""):
     """Trade Me allows 2048 characters (CRLF line breaks count as 2).
-    Cut at the last paragraph, then line, then word that fits."""
+    Too long: cut at the last paragraph, then line, then word that fits, and
+    finish with `note` (e.g. where to find the full details)."""
     crlf = text.replace("\r\n", "\n").replace("\n", "\r\n")
     if len(crlf) <= limit:
         return crlf, False
-    room = limit - 3
+    tail = "..." + (f"\r\n\r\n{note}" if note else "")
+    room = limit - len(tail)
     cut = crlf[:room]
     for sep in ("\r\n\r\n", "\r\n", " "):
         i = cut.rfind(sep)
         if i > room * 0.6:
             cut = cut[:i]
             break
-    return cut.rstrip() + "...", True
+    return cut.rstrip() + tail, True
 
 
 # ------------------------------------------------------------------ helpers
@@ -341,7 +343,8 @@ def build(p, R):
         b.warnings.append("no variant SKU (sales can't be matched to Shopify)")
     elif len(sku) > SKU_MAX:
         return skip(f"SKU longer than {SKU_MAX} characters")
-    desc, cut = fit_description(html_to_text(p.get("descriptionHtml")))
+    desc, cut = fit_description(html_to_text(p.get("descriptionHtml")),
+                                note=str(L.get("truncated_note", "")).strip())
     if cut:
         b.warnings.append(f"description shortened to {DESC_MAX} characters")
     if not desc:
@@ -358,7 +361,9 @@ def build(p, R):
         "StartPrice": tm,
         "BuyNowPrice": tm,
         "Quantity": min(stock, MAX_QTY),        # Quantity makes it Buy Now only
-        "IsFlatShippingCharge": True,           # one shipping charge per purchase
+        # One shipping charge per purchase only for light items: the courier limit is
+        # 25 kg, so heavier items bought together may need separate parcels.
+        "IsFlatShippingCharge": kg <= float(L.get("combine_shipping_max_kg", 5)),
         "IsBrandNew": True,
         "SendPaymentInstructions": True,
         "PaymentMethods": [PAYMENT_CODES[m] for m in config.LISTING_PAYMENT_METHODS],
