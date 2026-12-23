@@ -255,10 +255,21 @@ def shorten(text, limit):
     return (cut[:i] if i > limit * 0.6 else cut).rstrip(" -,")
 
 
+def scheduled_end(L):
+    """Close at a set time of day? Trade Me charges $0.25 per listing (and per
+    relist) for a scheduled end time, so it's off unless scheduled_end = true."""
+    return bool(L.get("scheduled_end", False))
+
+
 def end_time_utc(L, now=None):
-    """Closing time: N days from today at the set NZ time, as Trade Me UTC text."""
+    """Closing time as Trade Me UTC text. With a scheduled end: N days from today
+    at end_time (NZ). Without: N days from now, which is when Trade Me closes a
+    listing given a plain N-day Duration (free)."""
     tz = ZoneInfo(config.TIMEZONE)
     now = now or datetime.now(tz)
+    if not scheduled_end(L):
+        end = now.astimezone(timezone.utc) + timedelta(days=int(L.get("listing_days", 2)))
+        return end.strftime("%Y-%m-%dT%H:%M:%SZ")
     hh, mm = (int(x) for x in str(L.get("end_time", "21:00")).split(":")[:2])
     day = now.astimezone(tz).date() + timedelta(days=int(L.get("listing_days", 2)))
     end = datetime.combine(day, time(hh, mm), tz).astimezone(timezone.utc)
@@ -404,6 +415,8 @@ def build(p, R):
     b.sku, b.price, b.shipping = sku, tm, tmpl
     b.req_hash = digest(req)
     b.photo_key = digest(b.photos)
+    b.days = int(L.get("listing_days", 2))
+    b.scheduled = scheduled_end(L)
     return b
 
 
@@ -411,8 +424,11 @@ def full_request(b, photo_ids, end_utc):
     """The complete request Trade Me needs (Edit needs every field, every time)."""
     req = dict(b.request)
     req["Quantity"] = b.qty
-    req["Duration"] = DURATION_END_DATE
-    req["EndDateTime"] = end_utc
+    if getattr(b, "scheduled", False):
+        req["Duration"] = DURATION_END_DATE          # $0.25 scheduled end time
+        req["EndDateTime"] = end_utc
+    else:
+        req["Duration"] = getattr(b, "days", 2)      # plain 2-day listing: no fee
     if photo_ids:
         req["PhotoIds"] = list(photo_ids)
     return req

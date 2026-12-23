@@ -8,7 +8,10 @@
 [listing]
 subtitle_prefix  = "Testntools "     # subtitle = prefix + Shopify SKU
 listing_days     = 2                 # every listing runs this many days...
-end_time         = "21:00"           # ...and closes at this NZ time, then relists
+end_time         = "21:00"           # ...closing at this NZ time, ONLY if scheduled_end = true
+# Trade Me charges $0.25 per listing and per relist for a scheduled end time.
+# false = listings run listing_days from when they're listed (free), then relist.
+scheduled_end    = false
 untracked_stock  = 10                # quantity sent when Shopify isn't tracking inventory
 
 # Descriptions over Trade Me's 2,048 characters are cut and end with "..." plus this
