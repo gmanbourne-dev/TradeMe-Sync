@@ -92,6 +92,9 @@ TM_CALLS_PER_HOUR = int(os.environ.get("TM_CALLS_PER_HOUR", "900"))
 # One-off, manual only: withdraw current listings TradeMe Sync didn't create.
 CLEANUP_MODE = os.environ.get("CLEANUP_MODE", "dry").strip().lower()
 CLEANUP_MAX = int(os.environ.get("CLEANUP_MAX", "500"))
+# Trade Me emails us for every withdrawn listing; too many at once and Google
+# throttles ALL mail to our inbox. Pause between withdrawals (6 s = 10/minute).
+CLEANUP_PAUSE_SECONDS = float(os.environ.get("CLEANUP_PAUSE_SECONDS", "6"))
 
 # ------------------------------------------------------------------ General
 DATA_DIR = os.environ.get("DATA_DIR", "/app/data")

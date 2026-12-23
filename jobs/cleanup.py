@@ -6,6 +6,8 @@ dry  = list what would be withdrawn (count + first 50); changes nothing.
 live = withdraw them, at most CLEANUP_MAX per run (run again for the rest).
 Listings TradeMe Sync created (in the listings table) are never touched.
 """
+import time
+
 import config
 import db
 import trademe as tm
@@ -27,7 +29,8 @@ def _current_listings(log):
 
 def run(log):
     mode = config.CLEANUP_MODE
-    log.info(f"Trade Me {config.TM_ENV}, mode {mode.upper()}, max {config.CLEANUP_MAX} withdrawals")
+    log.info(f"Trade Me {config.TM_ENV}, mode {mode.upper()}, max {config.CLEANUP_MAX} withdrawals, "
+             f"{config.CLEANUP_PAUSE_SECONDS:g} s apart")
     items = _current_listings(log)
     ours = {str(r["listing_id"]) for r in db.all_listing_ids()}
     targets = [i for i in items if str(i.get("ListingId")) not in ours]
@@ -41,7 +44,9 @@ def run(log):
         return f"{len(targets)} would be withdrawn, {len(items) - len(targets)} kept [dry run]"
 
     done = failed = 0
-    for i in targets[:config.CLEANUP_MAX]:
+    for n_, i in enumerate(targets[:config.CLEANUP_MAX]):
+        if n_ and config.CLEANUP_PAUSE_SECONDS:
+            time.sleep(config.CLEANUP_PAUSE_SECONDS)   # keep Trade Me's emails to us at a safe rate
         lid = i.get("ListingId")
         try:
             resp = tm.withdraw(lid, "No longer available")
