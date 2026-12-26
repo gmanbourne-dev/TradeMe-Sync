@@ -16,7 +16,7 @@ dry  = build every listing and ask Trade Me to validate it. Nothing is created,
 live = does it for real, at most LISTING_MAX_WRITES Trade Me writes per run.
 """
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
 import requests
@@ -46,8 +46,16 @@ def _utc_now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+CLOSE_GRACE_MIN = 15      # Trade Me takes a few minutes to close a listing at its end time
+RELIST_RETRY_HOURS = 3    # "not found" this soon after closing = not closed yet: retry
+
+
+def _ago(minutes):
+    return (datetime.now(timezone.utc) - timedelta(minutes=minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def _ended(row):
-    return bool(row["end_time"]) and row["end_time"] <= _utc_now()
+    return bool(row["end_time"]) and row["end_time"] <= _ago(CLOSE_GRACE_MIN)
 
 
 def _fail_text(resp):
@@ -102,6 +110,13 @@ def _publish(b, row, log, relist):
         except tm.TradeMeError as e:
             if "not found" not in str(e).lower():
                 raise
+            # Just past its end time, Trade Me may not have closed it yet: try again
+            # next run rather than flag it.
+            if row["end_time"] and row["end_time"] > _ago(RELIST_RETRY_HOURS * 60):
+                _save(b, row, status="closed", photo_key=b.photo_key, photo_ids=json.dumps(photo_ids),
+                      message=f"listing {row['listing_id']} not closed on Trade Me yet, relist next run")
+                log.info(f"  listing {row['listing_id']} not closed on Trade Me yet, will relist next run")
+                return None
             # Never list as new automatically: if the old listing is somehow still
             # live that would make a duplicate. "List as new" on the dashboard clears it.
             _save(b, row, status="error", photo_key=b.photo_key, photo_ids=json.dumps(photo_ids),
@@ -293,7 +308,7 @@ def run(log):
                 n["edited"] += _edit(b, row, log)
             elif row and row["listing_id"]:
                 ok = _publish(b, row, log, relist=True)
-                n["relisted" if ok else "errors"] += 1
+                n["relisted" if ok else "waiting" if ok is None else "errors"] += 1
             else:
                 ok = _publish(b, row, log, relist=False)
                 n["listed" if ok else "errors"] += 1
